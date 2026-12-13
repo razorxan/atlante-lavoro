@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Atlas } from '../data/atlas'
 import type { MetricDef, Profession } from '../data/bundle'
 import { unitDistribution } from '../data/stats'
+import { useProfile } from '../state/profile'
 import { useView } from '../state/store'
 import { formatValue, LEVEL_NAMES } from './format'
 import { Sparkline } from './Sparkline'
@@ -30,6 +31,8 @@ export function Detail({ atlas, code }: { atlas: Atlas; code: string }) {
   const gg = atlas.majorGroupOf(code)
   const nUnits = atlas.units(code).length
   const metrics = Object.values(atlas.bundle.metrics)
+  const currentCode = useProfile((s) => s.currentUnit)
+  const cmp = currentCode && currentCode !== code ? atlas.byCode.get(currentCode) : undefined
 
   return (
     <aside className="detail" aria-label={`Scheda: ${p.name}`}>
@@ -63,6 +66,11 @@ export function Detail({ atlas, code }: { atlas: Atlas; code: string }) {
       </header>
 
       <div className="detail-body">
+        {cmp && (
+          <p className="cmp-note small">
+            <span className="cmp-ring" aria-hidden /> confronto con la tua professione: {cmp.name}
+          </p>
+        )}
         {p.description && <p className="detail-desc">{p.description}</p>}
         {p.examples && p.examples.length > 0 && <Examples items={p.examples} />}
         {p.riasec && (
@@ -81,7 +89,7 @@ export function Detail({ atlas, code }: { atlas: Atlas; code: string }) {
               {fam === 'occupazione' ? null : (
                 <div className="metric-list">
                   {ms.map((m) => (
-                    <MetricRow key={m.id} atlas={atlas} p={p} m={m} />
+                    <MetricRow key={m.id} atlas={atlas} p={p} m={m} cmp={cmp} />
                   ))}
                 </div>
               )}
@@ -172,7 +180,8 @@ function Employment({ atlas, p, gg }: { atlas: Atlas; p: Profession; gg: Profess
   )
 }
 
-function MetricRow({ atlas, p, m }: { atlas: Atlas; p: Profession; m: MetricDef }) {
+function MetricRow({ atlas, p, m, cmp }: { atlas: Atlas; p: Profession; m: MetricDef; cmp?: Profession }) {
+  const cv = cmp?.metrics[m.id]
   const [open, setOpen] = useState(false)
   const val = p.metrics[m.id]
   const src = atlas.bundle.sources[m.sourceId]
@@ -192,6 +201,7 @@ function MetricRow({ atlas, p, m }: { atlas: Atlas; p: Profession; m: MetricDef 
             <span className="metric-range" style={{ left: pct(val.lo), width: `calc(${pct(val.hi)} - ${pct(val.lo)})` }} />
           )}
           <span className="metric-median" style={{ left: pct(dist.median) }} title="Mediana delle unità professionali" />
+          {cv && <span className="metric-cmp" style={{ left: pct(cv.v) }} title={`${cmp!.name}: ${formatValue(m, cv)}`} />}
           <span className="metric-dot" style={{ left: pct(val.v) }} />
         </div>
       )}
@@ -208,6 +218,7 @@ function MetricRow({ atlas, p, m }: { atlas: Atlas; p: Profession; m: MetricDef 
           </span>
         )}
         {!val && <span className="tag">non disponibile</span>}
+        {cv && <span className="tag tag-cmp">la tua: {formatValue(m, cv)}</span>}
       </div>
       {open && (
         <div className="prov">

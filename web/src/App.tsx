@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { buildAtlas, isAreaProportional, type Atlas } from './data/atlas'
 import type { Bundle, Profession } from './data/bundle'
-import { COMPAT, useView } from './state/store'
+import { COMPAT, focusFromHash, useView } from './state/store'
 import { Breadcrumb } from './ui/Breadcrumb'
 import { Detail } from './ui/Detail'
 import { Legend } from './ui/Legend'
@@ -34,12 +34,10 @@ function useFocusInUrl() {
   const setFocus = useView((s) => s.setFocus)
   useEffect(() => {
     const read = () => {
-      const raw = decodeURIComponent(location.hash.replace(/^#\/?/, ''))
-      if (raw === 'metodologia') return
-      const code = raw || null
+      if (location.hash === '#/metodologia') return
+      const code = focusFromHash(location.hash)
       if (code !== useView.getState().focus) setFocus(code)
     }
-    read()
     window.addEventListener('popstate', read)
     return () => window.removeEventListener('popstate', read)
   }, [setFocus])

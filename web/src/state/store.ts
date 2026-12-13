@@ -23,8 +23,14 @@ export interface ViewState {
   setAreaMode(m: AreaMode): void
 }
 
+/** Fuoco iniziale letto dall'URL (#/2.7) prima del primo render, così un link diretto funziona. */
+export function focusFromHash(hash: string): string | null {
+  const raw = decodeURIComponent(hash.replace(/^#\/?/, ''))
+  return raw && raw !== 'metodologia' ? raw : null
+}
+
 export const useView = create<ViewState>((set) => ({
-  focus: null,
+  focus: typeof location !== 'undefined' ? focusFromHash(location.hash) : null,
   profileOpen: false,
   viewMode: 'mappa',
   setViewMode: (viewMode) => set({ viewMode }),

@@ -1,0 +1,72 @@
+import { expect, test, type Page } from '@playwright/test'
+
+/** Percorso principale sul bundle reale (richiede web/public/data/bundle.json generato dalla pipeline). */
+
+function collectErrors(page: Page) {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+  return errors
+}
+
+test('opens on all employed people split into the nine major groups', async ({ page }) => {
+  const errors = collectErrors(page)
+  await page.goto('/')
+  await expect(page.locator('.tm-group')).toHaveCount(9)
+  await expect(page.getByText('Professioni tecniche').first()).toBeVisible()
+  await expect(page.getByText(/occupati 2025 \(ISTAT\)/)).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('drills down to a unit profession and back up via breadcrumb', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('.tm-group', { hasText: 'Artigiani, operai specializzati e agricoltori' }).first().click()
+  await expect(page).toHaveURL(/#\/6$/)
+  await expect(page.getByText('Area non proporzionale agli occupati')).toBeVisible()
+  await page.goto('/#/6.5.1')
+  await page.locator('.tm-tile', { hasText: 'Pasticcieri e cioccolatai' }).click()
+  await expect(page.getByRole('complementary', { name: /Scheda: Pasticcieri/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Tutti gli occupati' }).click()
+  await expect(page.locator('.tm-group')).toHaveCount(9)
+})
+
+test('finds a profession by a job title it lists among its denominations', async ({ page }) => {
+  await page.goto('/')
+  await page.getByPlaceholder(/Cerca una professione/).fill('pasticciere')
+  await page.getByRole('option').first().click()
+  await expect(page.getByRole('complementary', { name: /Scheda:/ })).toBeVisible()
+  await expect(page.getByRole('complementary', { name: /Scheda:/ })).toContainText('pasticciere')
+})
+
+test('shows unavailable data as unavailable, never as zero', async ({ page }) => {
+  await page.goto('/#/2.7')
+  await page.getByRole('button', { name: /Apri la scheda di Specialisti in scienze informatiche|Apri la scheda/ }).first().click()
+  const detail = page.getByRole('complementary', { name: /Scheda:/ })
+  await expect(detail).toContainText('non pubblicati')
+})
+
+test('a local profile recolours the map, explains results and can be erased', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Trova il tuo posto' }).click()
+  const row = page.locator('.ls-row', { hasText: 'Uso della posta elettronica' })
+  await row.getByRole('radio', { name: 'meno, peso 3' }).click()
+  await expect(page.locator('.result').first()).toBeVisible()
+  await expect(page.getByText('Compatibilità con il tuo profilo')).toBeVisible()
+  expect(await page.evaluate(() => localStorage.getItem('atlante-profilo-v1'))).toContain('icp_email')
+
+  await page.getByRole('button', { name: 'Cancella il profilo' }).click()
+  await page.getByRole('button', { name: 'sì, cancella' }).click()
+  await expect(page.locator('.result')).toHaveCount(0)
+  const stored = await page.evaluate(() => localStorage.getItem('atlante-profilo-v1'))
+  expect(stored === null || !stored.includes('icp_email')).toBe(true)
+})
+
+test('the list view is a keyboard-navigable tree', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('radio', { name: 'Elenco' }).click()
+  const tree = page.getByRole('tree')
+  await expect(tree.getByRole('treeitem')).toHaveCount(9)
+  await tree.getByRole('treeitem').first().focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(tree.getByRole('treeitem').first()).toHaveAttribute('aria-expanded', 'true')
+})

@@ -3,6 +3,7 @@ import type { Atlas } from '../data/atlas'
 import type { Compatibility, Criterion } from '../match/evaluate'
 import { INCOME_METRIC, useProfile } from '../state/profile'
 import { useView } from '../state/store'
+import { compareTo } from '../match/similarity'
 import { formatValue } from './format'
 import { ProfessionPicker } from './ProfessionPicker'
 import './profile.css'
@@ -79,6 +80,7 @@ export function ProfilePanel({
               </button>
             </p>
           )}
+          {current && <Neighbours atlas={atlas} code={current.code} />}
         </section>
 
         <section>
@@ -333,5 +335,52 @@ function ResultItem({
         )}
       </div>
     </li>
+  )
+}
+
+function Neighbours({ atlas, code }: { atlas: Atlas; code: string }) {
+  const { select, setFocus } = useView()
+  const metrics = atlas.bundle.metrics
+  const comps = useMemo(() => {
+    const ids = Object.values(metrics)
+      .filter((m) => m.sourceId === 'inapp-icp' && m.family === 'stile' && !m.id.startsWith('icp_sintesi'))
+      .map((m) => m.id)
+    return compareTo(atlas.bundle, code, ids)
+  }, [atlas, code, metrics])
+  if (!comps.length)
+    return <p className="hint">Dati sullo stile di vita non disponibili per la tua professione: confronto non possibile.</p>
+  const open = (c: string) => {
+    setFocus(atlas.byCode.get(c)!.parent)
+    select(c)
+  }
+  const item = (c: (typeof comps)[number]) => (
+    <li key={c.code}>
+      <button className="link" onClick={() => open(c.code)}>
+        {atlas.byCode.get(c.code)!.name}
+      </button>
+      <span className="muted small">
+        {' '}
+        {c.biggest
+          .slice(0, 2)
+          .map((b) => `${b.delta > 0 ? '↑' : '↓'} ${metrics[b.metric].label.toLowerCase()}`)
+          .join(', ')}
+      </span>
+    </li>
+  )
+  return (
+    <div className="neigh">
+      <div className="neigh-col">
+        <div className="ls-group-title">Più simili per stile di vita</div>
+        <ul>{comps.slice(0, 5).map(item)}</ul>
+      </div>
+      <div className="neigh-col">
+        <div className="ls-group-title">Radicalmente diverse</div>
+        <ul>{comps.slice(-5).reverse().map(item)}</ul>
+      </div>
+      <p className="hint">
+        Distanza sui {comps[0].shared} descrittori INAPP di stile di vita in comune, senza considerare il settore o la
+        classificazione: le somiglianze possono attraversare mondi diversi.
+      </p>
+    </div>
   )
 }
