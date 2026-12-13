@@ -31,6 +31,19 @@ const EQF_OPTIONS: [number, string][] = [
 
 const WEIGHTS = [-3, -2, -1, 0, 1, 2, 3]
 
+/** Il valore rispetto alle altre unità: dice COSA c'è, non solo se è un bene. */
+function level(percentile: number): string {
+  if (percentile >= 0.8) return 'molto alto'
+  if (percentile >= 0.6) return 'alto'
+  if (percentile > 0.4) return 'nella media'
+  if (percentile > 0.2) return 'basso'
+  return 'molto basso'
+}
+
+function percentileTitle(percentile: number): string {
+  return `Più alto del ${Math.round(percentile * 100)}% delle unità professionali con il dato`
+}
+
 export function ProfilePanel({
   atlas,
   results,
@@ -348,13 +361,13 @@ function ResultItem({
       </button>
       <div className="result-why small">
         {pros.slice(0, 3).map((c) => (
-          <span key={c.criterionId} className="why why-pro">
-            + {label(c.criterionId)}
+          <span key={c.criterionId} className="why why-pro" title={percentileTitle(c.percentile)}>
+            + {label(c.criterionId)}: {level(c.percentile)}
           </span>
         ))}
         {cons.slice(0, 2).map((c) => (
-          <span key={c.criterionId} className="why why-con">
-            − {label(c.criterionId)}
+          <span key={c.criterionId} className="why why-con" title={percentileTitle(c.percentile)}>
+            − {label(c.criterionId)}: {level(c.percentile)}
           </span>
         ))}
         {met.map((c) => (

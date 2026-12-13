@@ -135,10 +135,10 @@ export default function App() {
           ) : (
             <TreeView atlas={atlas} color={color} />
           )}
+          <Legend color={color} atlas={atlas} compat={useCompat} />
         </main>
         {selected && <Detail atlas={atlas} code={selected} />}
       </div>
-      <Legend color={color} atlas={atlas} compat={useCompat} />
       {showMethod && <Methodology atlas={atlas} onClose={closeMethod} />}
       <a className="method-link" href="#/metodologia">
         Metodologia e fonti
