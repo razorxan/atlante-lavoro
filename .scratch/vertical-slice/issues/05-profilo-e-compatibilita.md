@@ -4,8 +4,8 @@
 
 **Blocked by:** 02, 03
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Vincolo su dato mancante = non verificabile, non violato
-- [ ] Punteggio calcolato solo sui pesi disponibili, con copertura esplicita
-- [ ] Profilo solo in localStorage, pulsante "cancella tutto"
+- [x] Vincolo su dato mancante = non verificabile, non violato
+- [x] Punteggio calcolato solo sui pesi disponibili, con copertura esplicita
+- [x] Profilo solo in localStorage, pulsante "cancella tutto"

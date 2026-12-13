@@ -29,13 +29,29 @@ export function quantile(sorted: number[], q: number): number {
   return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo)
 }
 
-/** Rango percentile (0–1) di v nella distribuzione: quota di unità con valore < v, più metà dei pari. */
-export function percentileRank(d: UnitDistribution, v: number): number {
-  let below = 0
-  let equal = 0
-  for (const x of d.sorted) {
-    if (x < v) below++
-    else if (x === v) equal++
+/**
+ * Rango percentile (0–1) in una lista ORDINATA: quota di valori < v più metà dei pari merito.
+ * Unica definizione usata da scheda e motore di compatibilità.
+ */
+export function rankIn(sorted: number[], v: number): number {
+  const n = sorted.length
+  let lo = 0
+  let hi = n
+  while (lo < hi) {
+    const m = (lo + hi) >> 1
+    if (sorted[m] < v) lo = m + 1
+    else hi = m
   }
-  return (below + equal / 2) / d.sorted.length
+  const below = lo
+  hi = n
+  while (lo < hi) {
+    const m = (lo + hi) >> 1
+    if (sorted[m] <= v) lo = m + 1
+    else hi = m
+  }
+  return (below + (lo - below) / 2) / n
+}
+
+export function percentileRank(d: UnitDistribution, v: number): number {
+  return rankIn(d.sorted, v)
 }

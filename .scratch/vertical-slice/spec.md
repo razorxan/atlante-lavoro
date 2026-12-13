@@ -24,7 +24,7 @@ Una web app che carica un bundle di dati ufficiali (ADR-0001) e permette di:
 | Occupati, per sesso e ripartizione, serie 2018–2025 (regolamento attuale) | ISTAT RCFL, dataflow `DCCV_OCCUPATIT1_14` | **solo grande gruppo** | osservato al livello 1; sotto: non disponibile |
 | Retribuzione lorda media annua/oraria (dipendenti, imprese ≥10 addetti, esclusa PA) | Eurostat SES 2022 | ISCO-08 1 cifra | ereditato su UP via raccordo ISTAT ISCO-3 → ISCO-1; marcato *ereditato* |
 | Stile di vita (contesto di lavoro, 57 item 0–100), stili di lavoro, valori, RIASEC, skill, conoscenze | INAPP ICP | UP | osservato (indagine, ~20 intervistati per UP, numerosità non esposta) |
-| Livello EQF | API INAPP | UP | osservato |
+| Livello EQF | API INAPP | UP | derivato (assegnato da un modello INAPP su conoscenze, abilità, competenza) |
 | Esposizione alla GenAI | ILO WP140 (2025) | ISCO-08 4 cifre | media non ponderata a ISCO-3, ereditata su UP; marcato *derivato* |
 
 Non disponibili apertamente e quindi assenti (mostrati come tali): occupati sotto il grande gruppo, distribuzioni/percentili salariali per professione, redditi da lavoro autonomo per professione, lavoro da remoto, domanda Excelsior.
@@ -97,3 +97,13 @@ Mappa geografica coropletica (i dati per ripartizione esistono solo per grande g
 
 - Questioni aperte da portare a INAPP: edizione e anno dell'ICP servita dall'API, metodo di trasformazione in scala 0–100, numerosità per UP.
 - La richiesta del file MFR RCFL (CP a 4 cifre con retribuzioni) è la leva principale per aumentare la granularità: richiede un ente di ricerca richiedente.
+
+
+## Comments
+
+**Dopo la code review (13/12/2026).**
+- Aggiunti oltre la spec, perché richiesti dalla visione del progetto (§3 «scatter plot multidimensionali», §5 «professioni con caratteristiche simili / radicalmente differenti»): vista a dispersione coordinata e confronto per somiglianza di stile di vita con la professione attuale. Restano fuori i diagrammi di relazione.
+- Il livello EQF è *derivato*, non osservato: lo assegna un modello INAPP.
+- Le retribuzioni SES hanno stato *ereditato*; sui nodi misti si pubblica solo l'intervallo.
+- Gli indici di sintesi INAPP (metodo non documentato) sono stati esclusi.
+- `build_bundle(snapshots)` accetta gli snapshot; `builtAt` è la data dell'ultimo download, quindi la build è deterministica su snapshot chiusi.

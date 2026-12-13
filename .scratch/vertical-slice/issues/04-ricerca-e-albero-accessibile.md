@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] "pizzaiolo" trova la UP corretta
-- [ ] Albero navigabile con frecce, sincronizzato con la treemap
+- [x] "pizzaiolo" trova la UP corretta
+- [x] Albero navigabile con frecce, sincronizzato con la treemap

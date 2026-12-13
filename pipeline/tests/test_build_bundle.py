@@ -86,15 +86,19 @@ def test_unit_inherits_ses_earnings_of_its_isco_major_group(bundle):
     assert m["retribuzione_media_annua"]["v"] == 44773
     assert m["retribuzione_media_oraria"]["v"] == pytest.approx(24.31)
     assert m["retribuzione_media_annua"]["inherited"] == "ISCO-08 OC2"
+    assert bundle["metrics"]["retribuzione_media_annua"]["status"] == "inherited"
 
 
 def test_non_leaf_gets_earnings_only_if_all_units_share_isco_group(bundle):
     codes = by_code(bundle)
     # Il gruppo CP 2.1 (scienze matematiche, informatiche...) cade interamente in ISCO OC2
     assert codes["2.1"]["metrics"]["retribuzione_media_annua"]["v"] == 44773
-    # Il grande gruppo CP 1 contiene UP raccordate a ISCO 1 e ad altri gruppi: niente valore unico
-    gg1 = codes["1"]["metrics"].get("retribuzione_media_annua")
-    assert gg1 is None or ("lo" in gg1 and "hi" in gg1 and gg1["lo"] < gg1["hi"])
+    # Il grande gruppo CP 1 contiene unità raccordate a ISCO 1 e a ISCO 6: nessun valore unico,
+    # solo l'intervallo tra i due gruppi (spec: "altrimenti intervallo min–max dichiarato")
+    gg1 = codes["1"]
+    assert "retribuzione_media_annua" not in gg1["metrics"]
+    r = gg1["ranges"]["retribuzione_media_annua"]
+    assert (r["min"], r["max"]) == (27911, 129937)  # SES 2022: OC6 27.911 €, OC1 129.937 €
 
 
 # --- Esposizione GenAI (ILO WP140, 2025)
@@ -134,3 +138,23 @@ def test_icp_metrics_document_the_survey_item(bundle):
     m = bundle["metrics"]["icp_aperto"]
     assert m["item"] == "H17"
     assert "aperto" in m["question"].lower()
+
+
+def test_units_without_survey_data_have_no_survey_keys_rather_than_zeros(bundle):
+    # Nessuna chiave con valore nullo: l'assenza della chiave È il "non disponibile"
+    for p in bundle["professions"]:
+        for k, v in p["metrics"].items():
+            assert v.get("v") is not None, (p["code"], k)
+
+
+def test_build_is_deterministic_for_the_same_snapshots():
+    from atlante_pipeline.build import latest_snapshots
+
+    snaps = latest_snapshots()
+    if not all(s.complete for s in snaps.values()):
+        pytest.skip("snapshot ancora in scaricamento: il determinismo vale solo su snapshot chiusi")
+    assert build_bundle(snaps) == build_bundle(snaps)
+
+
+def test_no_composite_indices_in_first_slice(bundle):
+    assert not [m for m in bundle["metrics"] if "sintesi" in m]

@@ -10,6 +10,7 @@
  *   Un dato mancante non abbassa il punteggio: abbassa la copertura, che è mostrata.
  */
 import type { Bundle } from '../data/bundle'
+import { rankIn } from '../data/stats'
 
 export interface ConstraintCriterion {
   id: string
@@ -65,26 +66,7 @@ export interface Compatibility {
 
 function rankFn(values: number[]): (v: number) => number {
   const sorted = [...values].sort((a, b) => a - b)
-  const n = sorted.length
-  return (v) => {
-    // ricerca binaria di lower e upper bound: rango medio per i pari merito
-    let lo = 0
-    let hi = n
-    while (lo < hi) {
-      const m = (lo + hi) >> 1
-      if (sorted[m] < v) lo = m + 1
-      else hi = m
-    }
-    const below = lo
-    hi = n
-    while (lo < hi) {
-      const m = (lo + hi) >> 1
-      if (sorted[m] <= v) lo = m + 1
-      else hi = m
-    }
-    const equal = lo - below
-    return (below + equal / 2) / n
-  }
+  return (v) => rankIn(sorted, v)
 }
 
 export function evaluate(profile: Profile, bundle: Bundle): Compatibility[] {

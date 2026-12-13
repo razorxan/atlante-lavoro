@@ -102,7 +102,7 @@ def inapp_icp(client: None, delay: float = 0.25) -> Snapshot:
         s = Snapshot("inapp-icp", today())
     todo = [(up, ds) for up in ups for ds in ICP_DATASETS if not s.has(f"{up}/ds{ds}.json")]
     todo += [(up, "eqf") for up in ups if not s.has(f"{up}/eqf.json")]
-    print(f"inapp-icp: {len(todo)} richieste da fare su {len(ups)} UP", flush=True)
+    print(f"inapp-icp: {len(todo)} richieste da fare su {len(ups)} unità professionali", flush=True)
     for i, (up, ds) in enumerate(todo):
         if ds == "eqf":
             url = f"https://api.inapp.org/professioni/search.php?codice={up}&flag=33"
@@ -117,6 +117,12 @@ def inapp_icp(client: None, delay: float = 0.25) -> Snapshot:
         if i % 200 == 0:
             print(f"  {i}/{len(todo)}", flush=True)
         time.sleep(delay)
+    missing = [(up, ds) for up in ups for ds in [*ICP_DATASETS, "eqf"]
+               if not s.has(f"{up}/{'eqf' if ds == 'eqf' else f'ds{ds}'}.json")]
+    if missing:
+        print(f"inapp-icp: {len(missing)} file mancanti, snapshot NON chiuso: rieseguire", flush=True)
+    else:
+        s.mark_complete()
     return s
 
 
@@ -136,7 +142,9 @@ def main(argv: list[str]) -> None:
     client = new_client()
     for t in targets:
         snap = SOURCES[t](client)
-        print(f"{t}: {snap.dir}")
+        if t != "inapp-icp":  # le fonti a download singolo sono complete appena scaricate
+            snap.mark_complete()
+        print(f"{t}: {snap.dir}{'' if snap.complete else ' (incompleto)'}")
 
 
 if __name__ == "__main__":

@@ -16,18 +16,18 @@ const unit = (code: string, metrics: Record<string, number>) => ({
 })
 const fixture: Bundle = {
   version: 'test', builtAt: '', classification: 'CP2021', referenceYear: '2025',
-  totals: { occupati: 0 },
+  totals: { occupati: 0 }, snapshots: {}, partialSnapshots: [],
   sources: {},
   metrics: {
     aperto: metric('aperto'),
     email: metric('email'),
-    reddito: metric('reddito', { unit: 'EUR', scale: undefined, family: 'economia' }),
+    retribuzione: metric('retribuzione', { unit: 'EUR', scale: undefined, family: 'economia' }),
   },
   professions: [
-    unit('A', { aperto: 90, email: 10, reddito: 30000 }),
-    unit('B', { aperto: 10, email: 95, reddito: 45000 }),
-    unit('C', { aperto: 60, reddito: 25000 }), // email non disponibile
-    unit('D', { aperto: 50, email: 50 }), // reddito non disponibile
+    unit('A', { aperto: 90, email: 10, retribuzione: 30000 }),
+    unit('B', { aperto: 10, email: 95, retribuzione: 45000 }),
+    unit('C', { aperto: 60, retribuzione: 25000 }), // email non disponibile
+    unit('D', { aperto: 50, email: 50 }), // retribuzione non disponibile
   ],
 }
 
@@ -48,7 +48,7 @@ describe('evaluate', () => {
 
   it('excludes a unit that violates a constraint and says which one', () => {
     const profile: Profile = {
-      criteria: [{ id: 'c1', metric: 'reddito', kind: 'constraint', op: 'min', value: 28000 }],
+      criteria: [{ id: 'c1', metric: 'retribuzione', kind: 'constraint', op: 'min', value: 28000 }],
     }
     const r = byCode(evaluate(profile, fixture))
     expect(r.C.excluded).toBe(true)
@@ -59,7 +59,7 @@ describe('evaluate', () => {
 
   it('treats a constraint on missing data as unverifiable, not violated', () => {
     const profile: Profile = {
-      criteria: [{ id: 'c1', metric: 'reddito', kind: 'constraint', op: 'min', value: 28000 }],
+      criteria: [{ id: 'c1', metric: 'retribuzione', kind: 'constraint', op: 'min', value: 28000 }],
     }
     const d = byCode(evaluate(profile, fixture)).D
     expect(d.excluded).toBe(false)

@@ -9,7 +9,7 @@ const u = (code: string, metrics: Record<string, number>) => ({
   metrics: Object.fromEntries(Object.entries(metrics).map(([k, v]) => [k, { v }])),
 })
 const bundle: Bundle = {
-  version: 't', builtAt: '', classification: 'CP2021', referenceYear: '2025', totals: { occupati: 0 }, sources: {},
+  version: 't', builtAt: '', classification: 'CP2021', referenceYear: '2025', totals: { occupati: 0 }, snapshots: {}, partialSnapshots: [], sources: {},
   metrics: { a: m('a'), b: m('b'), c: m('c') },
   professions: [
     u('ME', { a: 80, b: 20, c: 50 }),

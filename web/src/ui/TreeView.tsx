@@ -11,10 +11,17 @@ import { formatValue } from './format'
  * Mostra in chiaro gli stessi valori che la mappa codifica con area e colore.
  */
 export function TreeView({ atlas, color }: { atlas: Atlas; color: ColorFn }) {
-  const { focus, select, selected } = useView()
+  const { focus, select, selected, setFocus } = useView()
   const [open, setOpen] = useState<Set<string>>(() => new Set(focus ? atlas.ancestors(focus).map((p) => p.code) : []))
   const [active, setActive] = useState<string | null>(null)
   const ref = useRef<HTMLUListElement>(null)
+
+  // Sincronizzazione con la mappa: il fuoco corrente è aperto e attivo nell'albero
+  useEffect(() => {
+    if (!focus) return
+    setOpen((s) => new Set([...s, ...atlas.ancestors(focus).map((p) => p.code)]))
+    setActive(focus)
+  }, [focus, atlas])
 
   const roots = atlas.children.get(null) ?? []
   // Elenco piatto dei nodi visibili, nell'ordine di lettura
@@ -32,13 +39,17 @@ export function TreeView({ atlas, color }: { atlas: Atlas; color: ColorFn }) {
     ref.current?.querySelector<HTMLElement>(`[data-code="${CSS.escape(current ?? '')}"]`)?.focus()
   }, [current])
 
-  const toggle = (code: string, v?: boolean) =>
+  // Aprire un nodo nell'albero lo porta anche a fuoco nella mappa; chiuderlo risale al genitore
+  const toggle = (code: string, v?: boolean) => {
+    const opening = v ?? !open.has(code)
     setOpen((s) => {
       const n = new Set(s)
-      if (v ?? !n.has(code)) n.add(code)
+      if (opening) n.add(code)
       else n.delete(code)
       return n
     })
+    setFocus(opening ? code : (atlas.byCode.get(code)?.parent ?? null))
+  }
 
   const onKey = (e: React.KeyboardEvent, p: Profession) => {
     const i = visible.findIndex((x) => x.code === p.code)

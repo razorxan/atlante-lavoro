@@ -4,8 +4,8 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] UP senza dati ICP restano esplorabili e mostrano "non disponibile"
-- [ ] Ogni metrica mostra fonte, anno, livello nativo, stato
-- [ ] Serie storica e sesso/ripartizione per i grandi gruppi
+- [x] UP senza dati ICP restano esplorabili e mostrano "non disponibile"
+- [x] Ogni metrica mostra fonte, anno, livello nativo, stato
+- [x] Serie storica e sesso/ripartizione per i grandi gruppi

@@ -14,7 +14,6 @@ import json
 import statistics
 import sys
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
 
 import polars as pl
 
@@ -75,7 +74,7 @@ def add_cp2021(snap: Snapshot) -> Ctx:
         if r["level"] == 5:
             x = crosswalk.get(r["code"])
             if x is None:
-                raise QualityError(f"{r['code']}: UP assente dal raccordo ISCO-08")
+                raise QualityError(f"{r['code']}: unità professionale assente dal raccordo ISCO-08")
             p["isco3"] = x["isco3"]
             p["isco3Name"] = x["isco3_name"]
         professions[r["code"]] = p
@@ -89,7 +88,7 @@ def add_cp2021(snap: Snapshot) -> Ctx:
         "license": "CC BY 4.0",
         "referencePeriod": "CP2021",
         "population": "—",
-        "nativeLevel": 5,
+        "nativeGranularity": "CP2021, 5 livelli fino all'unità professionale",
         "geography": "—",
         "methodology": "Classificazione ufficiale a 5 livelli; le denominazioni (6° livello) provengono dall'API INAPP che pubblica la stessa classificazione.",
         "limitations": [
@@ -118,7 +117,7 @@ def add_rcfl(ctx: Ctx, snap: Snapshot) -> None:
         "license": "CC BY 4.0",
         "referencePeriod": REFERENCE_YEAR,
         "population": "Occupati di 15–89 anni residenti in famiglia",
-        "nativeLevel": 1,
+        "nativeGranularity": "CP2021, grande gruppo (1° livello)",
         "geography": "Italia e ripartizioni (Nord-ovest e Nord-est accorpati come 'Nord' nella fonte: ITC)",
         "methodology": "Stime campionarie trimestrali e medie annue della RCFL secondo il regolamento UE 2019/1700 (dal 2021); 2018–2020 ricostruiti da ISTAT.",
         "limitations": [
@@ -190,7 +189,7 @@ def add_ses(ctx: Ctx, snap: Snapshot) -> None:
         "license": "Riuso Eurostat con citazione della fonte",
         "referencePeriod": "2022",
         "population": "Dipendenti di imprese con almeno 10 addetti, sezioni NACE B–S esclusa O (pubblica amministrazione)",
-        "nativeLevel": 0,
+        "nativeGranularity": "ISCO-08, grande gruppo (1 cifra)",
         "geography": "Italia",
         "methodology": "Indagine quadriennale sulle retribuzioni presso le imprese. Media aritmetica delle retribuzioni lorde, tutti i sessi e tutte le età.",
         "limitations": [
@@ -204,7 +203,7 @@ def add_ses(ctx: Ctx, snap: Snapshot) -> None:
         ],
         "retrievedAt": _retrieved(snap),
     }
-    common = {"sourceId": "eurostat-ses", "family": "economia", "status": "aggregated"}
+    common = {"sourceId": "eurostat-ses", "family": "economia", "status": "inherited", "aggregate": "uniform-only"}
     ctx.metric("retribuzione_media_annua", unit_level=True, label="Retribuzione lorda media annua",
                unit="EUR", description="Media annua lorda dei dipendenti del grande gruppo ISCO-08 a cui la professione è raccordata (SES 2022).", **common)
     ctx.metric("retribuzione_media_oraria", unit_level=True, label="Retribuzione lorda media oraria",
@@ -234,7 +233,7 @@ def add_genai(ctx: Ctx, snap: Snapshot) -> None:
         "license": "CC BY 4.0",
         "referencePeriod": "2025",
         "population": "Compiti delle occupazioni ISCO-08 (indice globale, non specifico per l'Italia)",
-        "nativeLevel": 0,
+        "nativeGranularity": "ISCO-08, 4 cifre (ricondotto a 3 cifre)",
         "geography": "Globale",
         "methodology": "Punteggio 0–1 per compito (stimato con GPT-4o e Gemini, validato da esperti); media per occupazione ISCO-08 a 4 cifre.",
         "limitations": [
@@ -291,10 +290,6 @@ ICP_SELECTION = [
     ("icp_contaminanti", 6, "H25", "Esposizione a contaminanti", "stile", None),
     ("icp_automazione", 6, "H49", "Livello di automazione del lavoro", "prospettive",
      "Quanto il lavoro è già legato a processi automatici secondo chi lo svolge; non è una previsione."),
-    ("icp_sintesi_fisiche", 21, "H2", "Condizioni fisiche del lavoro (sintesi INAPP)", "stile",
-     "Indice di sintesi calcolato da INAPP sulle condizioni fisiche; metodo di sintesi non documentato nell'API."),
-    ("icp_sintesi_strutturali", 21, "H3", "Caratteristiche strutturali del lavoro (sintesi INAPP)", "stile",
-     "Indice di sintesi INAPP su criticità, libertà decisionale, ripetitività, ritmi."),
     ("icp_creativita", 8, "F15", "Importanza dell'innovazione e della creatività", "stile", None),
     ("icp_indipendenza", 8, "F14", "Importanza dell'indipendenza", "stile", None),
     ("icp_stress", 8, "F9", "Importanza della tolleranza allo stress", "stile", None),
@@ -319,7 +314,7 @@ def add_icp(ctx: Ctx, snap: Snapshot) -> None:
         "license": "Italian Open Data License v2.0",
         "referencePeriod": "edizione non indicata dall'API",
         "population": "Lavoratori delle unità professionali intervistati (circa 20 per unità, secondo la nota metodologica ICP)",
-        "nativeLevel": 5,
+        "nativeGranularity": "CP2021, unità professionale (5° livello)",
         "geography": "Italia",
         "methodology": "Questionario sul modello O*NET. L'API restituisce per ogni item un valore 'importanza' su scala 0–100 derivato dalle risposte ordinali.",
         "limitations": [
@@ -364,10 +359,11 @@ def add_icp(ctx: Ctx, snap: Snapshot) -> None:
 
 
 def aggregate_unit_metrics(ctx: Ctx) -> None:
-    """Riassume le metriche native delle UP sui nodi superiori: mediana non ponderata, min, max.
+    """Riassume le metriche native delle unità professionali sui nodi superiori: mediana non ponderata, min, max.
 
-    Non ponderata perché gli occupati per UP non sono pubblicati. `n` = UP con dato,
-    `of` = UP totali del nodo. Se tutte le UP hanno lo stesso valore, niente intervallo.
+    Non ponderata perché gli occupati per unità professionale non sono pubblicati. `n` = unità con dato,
+    `of` = unità totali del nodo. `min`/`max` descrivono la dispersione tra le unità (non
+    un'incertezza statistica). Per le metriche "uniform-only" vedi sotto.
     """
     children: dict[str, list[dict]] = {}
     for p in ctx.professions.values():
@@ -387,26 +383,57 @@ def aggregate_unit_metrics(ctx: Ctx) -> None:
             if not vals:
                 continue
             lo, hi = min(vals), max(vals)
+            if ctx.metrics[mid].get("aggregate") == "uniform-only":
+                # Valore ereditato da gruppi di un'altra classificazione: un solo numero
+                # solo se tutte le unità cadono nello stesso gruppo, altrimenti solo l'intervallo.
+                if lo == hi:
+                    p["metrics"][mid] = {"v": lo, "n": len(vals), "of": len(us), "agg": "uniform"}
+                else:
+                    p.setdefault("ranges", {})[mid] = {"min": lo, "max": hi, "n": len(vals), "of": len(us)}
+                continue
             agg = {"v": round(statistics.median(vals), 4), "n": len(vals), "of": len(us), "agg": "median-units"}
             if lo != hi:
-                agg |= {"lo": lo, "hi": hi}
+                agg |= {"min": lo, "max": hi}
             p["metrics"][mid] = agg
 
 
 # --------------------------------------------------------------------------- bundle
 
 
-def build_bundle() -> dict:
-    ctx = add_cp2021(latest_snapshot("istat-cp2021"))
-    add_rcfl(ctx, latest_snapshot("istat-rcfl-occupati-professione"))
-    add_ses(ctx, latest_snapshot("eurostat-ses-2022"))
-    add_genai(ctx, latest_snapshot("ilo-genai-exposure"))
-    add_icp(ctx, latest_snapshot("inapp-icp"))
+SOURCE_IDS = {
+    "cp2021": "istat-cp2021",
+    "rcfl": "istat-rcfl-occupati-professione",
+    "ses": "eurostat-ses-2022",
+    "genai": "ilo-genai-exposure",
+    "icp": "inapp-icp",
+}
+
+
+def latest_snapshots() -> dict[str, Snapshot]:
+    return {k: latest_snapshot(v) for k, v in SOURCE_IDS.items()}
+
+
+def build_bundle(snapshots: dict[str, Snapshot] | None = None) -> dict:
+    """Bundle dagli snapshot raw indicati (default: i più recenti).
+
+    Deterministico: stessi snapshot → stesso bundle. `builtAt` è la data dell'ultimo
+    download incluso, non l'ora di esecuzione.
+    """
+    snaps = snapshots or latest_snapshots()
+    ctx = add_cp2021(snaps["cp2021"])
+    add_rcfl(ctx, snaps["rcfl"])
+    add_ses(ctx, snaps["ses"])
+    add_genai(ctx, snaps["genai"])
+    add_icp(ctx, snaps["icp"])
     aggregate_unit_metrics(ctx)
 
+    # Uno snapshot ancora in scaricamento produce un bundle parziale: lo si dichiara
+    partial = sorted(v.source_id for v in snaps.values() if not v.complete)
     bundle = {
         "version": BUNDLE_VERSION,
-        "builtAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "builtAt": max(s["retrievedAt"] for s in ctx.sources.values()),
+        "snapshots": {v.source_id: v.snapshot for v in snaps.values()},
+        "partialSnapshots": partial,
         "classification": "CP2021",
         "referenceYear": REFERENCE_YEAR,
         "totals": ctx.totals,
@@ -442,6 +469,11 @@ def quality_checks(bundle: dict) -> None:
 
 def main() -> None:
     b = build_bundle()
+    if b["partialSnapshots"]:
+        msg = f"ATTENZIONE: snapshot incompleti {b['partialSnapshots']}: bundle parziale"
+        if "--strict" in sys.argv:
+            raise QualityError(msg)
+        print(msg)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(b, ensure_ascii=False, separators=(",", ":")))
     print(f"bundle {b['version']}: {len(b['professions'])} professioni → {OUT} ({OUT.stat().st_size // 1024} KB)")

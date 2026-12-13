@@ -45,7 +45,13 @@ L'insieme di fonte, dataset, anno di riferimento, popolazione osservata, granula
 _Avoid_: source (da solo), metadata
 
 **Stato del dato**:
-La natura di un valore: *osservato*, *aggregato*, *stimato*, *derivato*, oppure *non disponibile*.
+La natura di un valore: *osservato*, *ereditato*, *aggregato*, *stimato*, *derivato*, oppure *non disponibile*.
+
+**Ereditato**:
+Valore pubblicato per un gruppo di un'altra classificazione (ISCO-08) e attribuito, tramite il raccordo ufficiale, a tutte le professioni che vi rientrano. Professioni sorelle hanno lo stesso valore.
+
+**Snapshot**:
+Copia datata e immutabile dei file di una fonte; è *chiuso* quando l'acquisizione è terminata. Un bundle costruito su snapshot non chiusi è *parziale*.
 
 **Non disponibile**:
 Assenza di un valore affidabile. Non equivale a zero e non penalizza una professione.
@@ -81,6 +87,10 @@ _Avoid_: desiderio (usato come sinonimo)
 **Compatibilità**:
 Il risultato spiegabile del confronto tra profilo e professione: vincoli soddisfatti/violati/non verificabili, contributi delle preferenze, copertura dei dati.
 _Avoid_: match score, affinità
+
+**Affinità**:
+Il punteggio 0–100 di una professione rispetto alle preferenze del profilo: media pesata di ranghi percentili, non una probabilità.
+_Avoid_: probabilità, percentuale di match
 
 **Scenario**:
 Una variazione ipotetica del profilo (es. reddito minimo −20%) usata per osservare come cambia l'insieme delle professioni compatibili.

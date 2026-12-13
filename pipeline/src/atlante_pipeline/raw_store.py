@@ -43,6 +43,15 @@ class Snapshot:
             out[rec["name"]] = rec
         return out
 
+    @property
+    def complete(self) -> bool:
+        """Lo snapshot è chiuso: l'acquisizione è terminata e non cambierà più."""
+        return (self.dir / "COMPLETE").exists()
+
+    def mark_complete(self) -> None:
+        n = len(self.manifest())
+        (self.dir / "COMPLETE").write_text(f"{n} file\n")
+
     def path(self, name: str) -> Path:
         return self.dir / name
 

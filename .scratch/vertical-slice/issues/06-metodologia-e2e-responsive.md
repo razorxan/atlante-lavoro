@@ -4,7 +4,7 @@
 
 **Blocked by:** 04, 05
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] E2E: apertura → drill-down → ricerca → profilo → cancellazione
-- [ ] Nessun errore in console
+- [x] E2E: apertura → drill-down → ricerca → profilo → cancellazione
+- [x] Nessun errore in console

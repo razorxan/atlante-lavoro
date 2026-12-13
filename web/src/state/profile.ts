@@ -8,9 +8,11 @@ import type { Criterion, Profile } from '../match/evaluate'
  */
 export interface ProfileState {
   currentUnit: string | null
-  /** Reddito minimo annuo lordo desiderato (EUR) e come trattarlo. */
-  minIncome: number | null
-  minIncomeKind: 'constraint' | 'preference' | 'ignore'
+  /** Retribuzione lorda annua minima (EUR) e come trattarla. */
+  minPay: number | null
+  minPayKind: 'constraint' | 'preference' | 'ignore'
+  /** Livello EQF del titolo di studio attuale (per stimare il salto formativo). */
+  currentEqf: number | null
   /** Livello EQF massimo che si è disposti a raggiungere (null = indifferente). */
   maxEqf: number | null
   /** Preferenze di stile di vita: metrica → peso con segno (-3 meno … +3 più). */
@@ -18,7 +20,8 @@ export interface ProfileState {
   /** Metriche di stile trasformate in vincolo: metrica → soglia 0–100. */
   hardLimits: Record<string, { op: 'min' | 'max'; value: number }>
   setCurrentUnit(code: string | null): void
-  setMinIncome(v: number | null, kind?: ProfileState['minIncomeKind']): void
+  setMinPay(v: number | null, kind?: ProfileState['minPayKind']): void
+  setCurrentEqf(v: number | null): void
   setMaxEqf(v: number | null): void
   setLifestyle(metric: string, w: number): void
   setHardLimit(metric: string, limit: { op: 'min' | 'max'; value: number } | null): void
@@ -27,21 +30,23 @@ export interface ProfileState {
 
 const EMPTY = {
   currentUnit: null,
-  minIncome: null,
-  minIncomeKind: 'constraint' as const,
+  minPay: null,
+  minPayKind: 'constraint' as const,
+  currentEqf: null,
   maxEqf: null,
   lifestyle: {},
   hardLimits: {},
 }
 
-export const PROFILE_STORAGE_KEY = 'atlante-profilo-v1'
+export const PROFILE_STORAGE_KEY = 'atlante-profilo-v2'
 
 export const useProfile = create<ProfileState>()(
   persist(
     (set) => ({
       ...EMPTY,
       setCurrentUnit: (currentUnit) => set({ currentUnit }),
-      setMinIncome: (minIncome, kind) => set((s) => ({ minIncome, minIncomeKind: kind ?? s.minIncomeKind })),
+      setMinPay: (minPay, kind) => set((s) => ({ minPay, minPayKind: kind ?? s.minPayKind })),
+      setCurrentEqf: (currentEqf) => set({ currentEqf }),
       setMaxEqf: (maxEqf) => set({ maxEqf }),
       setLifestyle: (metric, w) =>
         set((s) => {
@@ -66,15 +71,17 @@ export const useProfile = create<ProfileState>()(
   ),
 )
 
-export const INCOME_METRIC = 'retribuzione_media_annua'
+export const PAY_METRIC = 'retribuzione_media_annua'
+/** Peso fisso della preferenza «retribuzione più alta» (la soglia vale solo come vincolo). */
+export const PAY_PREFERENCE_WEIGHT = 2
 
 /** Traduce lo stato del profilo nei criteri del motore. */
-export function toCriteria(s: Pick<ProfileState, 'minIncome' | 'minIncomeKind' | 'maxEqf' | 'lifestyle' | 'hardLimits'>): Profile {
+export function toCriteria(s: Pick<ProfileState, 'minPay' | 'minPayKind' | 'maxEqf' | 'lifestyle' | 'hardLimits'>): Profile {
   const criteria: Criterion[] = []
-  if (s.minIncome !== null && s.minIncomeKind === 'constraint')
-    criteria.push({ id: 'reddito', metric: INCOME_METRIC, kind: 'constraint', op: 'min', value: s.minIncome })
-  if (s.minIncome !== null && s.minIncomeKind === 'preference')
-    criteria.push({ id: 'reddito', metric: INCOME_METRIC, kind: 'preference', direction: 'more', weight: 2 })
+  if (s.minPayKind === 'constraint' && s.minPay !== null)
+    criteria.push({ id: 'retribuzione', metric: PAY_METRIC, kind: 'constraint', op: 'min', value: s.minPay })
+  if (s.minPayKind === 'preference')
+    criteria.push({ id: 'retribuzione', metric: PAY_METRIC, kind: 'preference', direction: 'more', weight: PAY_PREFERENCE_WEIGHT })
   if (s.maxEqf !== null) criteria.push({ id: 'eqf', metric: 'eqf', kind: 'constraint', op: 'max', value: s.maxEqf })
   for (const [metric, w] of Object.entries(s.lifestyle)) {
     criteria.push({ id: `stile:${metric}`, metric, kind: 'preference', direction: w > 0 ? 'more' : 'less', weight: Math.abs(w) })

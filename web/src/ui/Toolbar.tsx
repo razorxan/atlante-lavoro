@@ -25,7 +25,7 @@ export function Toolbar({ atlas }: { atlas: Atlas }) {
           value={null}
           unitsOnly={false}
           clearOnPick
-          placeholder="Cerca una professione o un mestiere (es. pizzaiolo)…"
+          placeholder="Cerca una professione o una denominazione (es. pasticciere)…"
           onChange={(code) => {
             if (!code) return
             const p = atlas.byCode.get(code)!

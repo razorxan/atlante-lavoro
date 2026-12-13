@@ -52,12 +52,12 @@ test('a local profile recolours the map, explains results and can be erased', as
   await row.getByRole('radio', { name: 'meno, peso 3' }).click()
   await expect(page.locator('.result').first()).toBeVisible()
   await expect(page.getByText('Compatibilità con il tuo profilo')).toBeVisible()
-  expect(await page.evaluate(() => localStorage.getItem('atlante-profilo-v1'))).toContain('icp_email')
+  expect(await page.evaluate(() => localStorage.getItem('atlante-profilo-v2'))).toContain('icp_email')
 
   await page.getByRole('button', { name: 'Cancella il profilo' }).click()
   await page.getByRole('button', { name: 'sì, cancella' }).click()
   await expect(page.locator('.result')).toHaveCount(0)
-  const stored = await page.evaluate(() => localStorage.getItem('atlante-profilo-v1'))
+  const stored = await page.evaluate(() => localStorage.getItem('atlante-profilo-v2'))
   expect(stored === null || !stored.includes('icp_email')).toBe(true)
 })
 
@@ -69,4 +69,22 @@ test('the list view is a keyboard-navigable tree', async ({ page }) => {
   await tree.getByRole('treeitem').first().focus()
   await page.keyboard.press('ArrowRight')
   await expect(tree.getByRole('treeitem').first()).toHaveAttribute('aria-expanded', 'true')
+})
+
+test('changing the colour metric shows its legend with source and hatching for missing data', async ({ page }) => {
+  await page.goto('/#/2')
+  await page.getByLabel('Colore').selectOption('retribuzione_media_annua')
+  const legend = page.getByRole('complementary', { name: 'Legenda del colore' })
+  await expect(legend).toContainText('Retribuzione lorda media annua')
+  await expect(legend).toContainText('Eurostat')
+  await expect(legend).toContainText('non disponibile')
+})
+
+test('expanding a node in the list view moves the map focus too', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('radio', { name: 'Elenco' }).click()
+  await page.getByRole('treeitem').first().click()
+  await expect(page).toHaveURL(/#\/1$/)
+  await page.getByRole('radio', { name: 'Mappa' }).click()
+  await expect(page.getByRole('navigation', { name: 'Percorso nella gerarchia' })).toContainText('Legislatori')
 })

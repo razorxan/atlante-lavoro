@@ -4,8 +4,8 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Ogni UP ha retribuzione = valore SES del suo gruppo ISCO-1, marcata come ereditata
-- [ ] Nodi CP superiori: valore solo se tutte le UP sono nello stesso ISCO-1, altrimenti intervallo
-- [ ] Le tessere senza dato non usano il colore del minimo
+- [x] Ogni UP ha retribuzione = valore SES del suo gruppo ISCO-1, marcata come ereditata
+- [x] Nodi CP superiori: valore solo se tutte le UP sono nello stesso ISCO-1, altrimenti intervallo
+- [x] Le tessere senza dato non usano il colore del minimo

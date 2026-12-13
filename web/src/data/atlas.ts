@@ -66,11 +66,18 @@ export function unitWeight(atlas: Atlas, unit: Profession, mode: AreaMode): numb
   if (mode === 'unita') return 1
   const gg = atlas.majorGroupOf(unit.code)
   const occ = gg.metrics.occupati?.v
-  if (occ === undefined) return 0
+  // Senza occupati pubblicati per tutti i grandi gruppi l'area non può rappresentarli:
+  // si ripiega sulla modalità per unità invece di far sparire il gruppo (mai 0 per "assente").
+  if (occ === undefined || !hasEmploymentAreas(atlas)) return 1
   return occ / atlas.units(gg.code).length
 }
 
+/** Tutti i grandi gruppi hanno gli occupati pubblicati? */
+export function hasEmploymentAreas(atlas: Atlas): boolean {
+  return (atlas.children.get(ROOT) ?? []).every((g) => g.metrics.occupati !== undefined)
+}
+
 /** L'area delle tessere figlie di `focus` è proporzionale agli occupati? */
-export function isAreaProportional(focus: string | null, mode: AreaMode): boolean {
-  return mode === 'occupati' && focus === ROOT
+export function isAreaProportional(atlas: Atlas, focus: string | null, mode: AreaMode): boolean {
+  return mode === 'occupati' && focus === ROOT && hasEmploymentAreas(atlas)
 }

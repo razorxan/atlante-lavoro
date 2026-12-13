@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Atlas } from '../data/atlas'
-import type { MetricDef, Profession } from '../data/bundle'
+import type { MetricDef, MetricValue, Profession } from '../data/bundle'
 import { unitDistribution } from '../data/stats'
 import { useProfile } from '../state/profile'
 import { useView } from '../state/store'
@@ -21,6 +21,13 @@ const STATUS_LABEL: Record<string, string> = {
   aggregated: 'aggregato',
   estimated: 'stimato',
   derived: 'derivato',
+  inherited: 'ereditato',
+}
+
+/** Stato del singolo valore: un riassunto delle unità è un aggregato, qualunque sia lo stato della metrica. */
+function valueStatus(m: MetricDef, v: MetricValue | undefined): string {
+  if (v?.agg === 'median-units') return 'aggregated'
+  return m.status
 }
 
 export function Detail({ atlas, code }: { atlas: Atlas; code: string }) {
@@ -151,7 +158,7 @@ function Employment({ atlas, p, gg }: { atlas: Atlas; p: Profession; gg: Profess
   const maxArea = Math.max(...areas.map(([, v]) => v))
   return (
     <div className="metric-list">
-      {['occupati', 'quota_occupati', 'quota_donne'].map((id) => (
+      {['occupati', 'quota_occupati', 'occupati_donne', 'quota_donne'].map((id) => (
         <MetricRow key={id} atlas={atlas} p={p} m={atlas.bundle.metrics[id]} />
       ))}
       {series.length > 1 && (
@@ -184,21 +191,28 @@ function MetricRow({ atlas, p, m, cmp }: { atlas: Atlas; p: Profession; m: Metri
   const cv = cmp?.metrics[m.id]
   const [open, setOpen] = useState(false)
   const val = p.metrics[m.id]
+  const range = p.ranges?.[m.id]
   const src = atlas.bundle.sources[m.sourceId]
   const dist = m.scale || m.family === 'economia' ? unitDistribution(atlas, m.id) : null
   const [lo, hi] = m.scale ?? (dist ? [dist.sorted[0], dist.sorted[dist.sorted.length - 1]] : [0, 1])
   const pct = (x: number) => `${Math.max(0, Math.min(100, (100 * (x - lo)) / (hi - lo || 1)))}%`
 
   return (
-    <div className={`metric${val ? '' : ' metric-missing'}`}>
+    <div className={`metric${val || range ? '' : ' metric-missing'}`}>
       <button className="metric-head" onClick={() => setOpen(!open)} aria-expanded={open}>
         <span className="metric-label">{m.label}</span>
-        <span className="metric-value">{formatValue(m, val)}</span>
+        <span className="metric-value">
+          {!val && range ? `${formatValue(m, range.min)} – ${formatValue(m, range.max)}` : formatValue(m, val)}
+        </span>
       </button>
       {val && dist && (
         <div className="metric-bar" aria-hidden>
-          {val.lo !== undefined && val.hi !== undefined && (
-            <span className="metric-range" style={{ left: pct(val.lo), width: `calc(${pct(val.hi)} - ${pct(val.lo)})` }} />
+          {val.min !== undefined && val.max !== undefined && (
+            <span
+              className="metric-range"
+              style={{ left: pct(val.min), width: `calc(${pct(val.max)} - ${pct(val.min)})` }}
+              title="Da minimo a massimo tra le unità professionali"
+            />
           )}
           <span className="metric-median" style={{ left: pct(dist.median) }} title="Mediana delle unità professionali" />
           {cv && <span className="metric-cmp" style={{ left: pct(cv.v) }} title={`${cmp!.name}: ${formatValue(m, cv)}`} />}
@@ -206,18 +220,25 @@ function MetricRow({ atlas, p, m, cmp }: { atlas: Atlas; p: Profession; m: Metri
         </div>
       )}
       <div className="metric-tags">
-        <span className={`tag tag-${m.status}`}>{STATUS_LABEL[m.status]}</span>
+        {val && <span className={`tag tag-${valueStatus(m, val)}`}>{STATUS_LABEL[valueStatus(m, val)]}</span>}
         {val?.inherited && (
           <span className="tag tag-inherited" title={val.inheritedName}>
             ereditato da {val.inherited}
           </span>
         )}
-        {val?.agg && (
+        {val?.agg === 'median-units' && (
           <span className="tag">
             mediana non ponderata di {val.n}/{val.of} unità
+            {val.min !== undefined && ` · da ${formatValue(m, val.min)} a ${formatValue(m, val.max)}`}
           </span>
         )}
-        {!val && <span className="tag">non disponibile</span>}
+        {val?.agg === 'uniform' && <span className="tag">identico per tutte le {val.of} unità</span>}
+        {!val && range && (
+          <span className="tag tag-inherited">
+            varia tra {formatValue(m, range.min)} e {formatValue(m, range.max)}: le unità appartengono a gruppi ISCO diversi
+          </span>
+        )}
+        {!val && !range && <span className="tag">non disponibile</span>}
         {cv && <span className="tag tag-cmp">la tua: {formatValue(m, cv)}</span>}
       </div>
       {open && (
@@ -237,6 +258,8 @@ function MetricRow({ atlas, p, m, cmp }: { atlas: Atlas; p: Profession; m: Metri
             </dd>
             <dt>Periodo</dt>
             <dd>{src.referencePeriod}</dd>
+            <dt>Livello nativo</dt>
+            <dd>{src.nativeGranularity}</dd>
             <dt>Popolazione</dt>
             <dd>{src.population}</dd>
             <dt>Licenza</dt>

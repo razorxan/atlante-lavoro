@@ -96,11 +96,17 @@ export default function App() {
   if (error) return <div className="app-error">Impossibile caricare i dati: {error}</div>
   if (!atlas || !color) return <div className="app-loading">Caricamento dell'atlante…</div>
 
-  const proportional = isAreaProportional(focus, areaMode)
+  const proportional = isAreaProportional(atlas, focus, areaMode)
 
   return (
     <div className="app">
       <Toolbar atlas={atlas} />
+      {atlas.bundle.partialSnapshots?.length > 0 && (
+        <div className="partial-banner" role="status">
+          Dati parziali: lo scaricamento di {atlas.bundle.partialSnapshots.join(', ')} non era completo quando è stato
+          generato questo bundle. Le professioni senza dato risultano «non disponibile».
+        </div>
+      )}
       <div className="app-sub">
         <Breadcrumb atlas={atlas} />
         {areaMode === 'occupati' && proportional && (

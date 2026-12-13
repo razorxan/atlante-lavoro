@@ -5,6 +5,7 @@ const STATUS: Record<string, string> = {
   observed: 'Osservato: valore pubblicato dalla fonte per quel livello.',
   aggregated: 'Aggregato: valore pubblicato per un gruppo più ampio di un\'altra classificazione e attribuito alle professioni che vi rientrano.',
   derived: 'Derivato: calcolato dall\'atlante o dalla fonte combinando altri valori, con il metodo indicato.',
+  inherited: 'Ereditato: valore pubblicato per un gruppo ISCO-08 e attribuito, tramite il raccordo ufficiale ISTAT, a tutte le professioni che vi rientrano.',
   estimated: 'Stimato: stima modellistica.',
 }
 
@@ -52,8 +53,8 @@ export function Methodology({ atlas, onClose }: { atlas: Atlas; onClose(): void 
             <li key={k}>{v}</li>
           ))}
           <li>
-            Ereditato: il valore appartiene a un gruppo di un'altra classificazione (ISCO-08) collegato tramite il
-            raccordo ufficiale ISTAT; le professioni dello stesso gruppo hanno lo stesso valore.
+            Retribuzioni sui nodi superiori: un solo valore solo se tutte le unità cadono nello stesso grande gruppo
+            ISCO; altrimenti si mostra soltanto l'intervallo.
           </li>
           <li>
             Nodi superiori della gerarchia: per le metriche misurate sulle unità professionali si mostra la mediana{' '}
@@ -98,6 +99,8 @@ export function Methodology({ atlas, onClose }: { atlas: Atlas; onClose(): void 
               <dd>{s.referencePeriod}</dd>
               <dt>Popolazione</dt>
               <dd>{s.population}</dd>
+              <dt>Livello nativo</dt>
+              <dd>{s.nativeGranularity}</dd>
               <dt>Geografia</dt>
               <dd>{s.geography}</dd>
               <dt>Metodo</dt>

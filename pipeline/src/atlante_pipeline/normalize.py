@@ -47,7 +47,7 @@ def cp2021_hierarchy(snap: Snapshot) -> pl.DataFrame:
 
 
 def cp2021_denominations(snap: Snapshot) -> pl.DataFrame:
-    """unit (codice UP), denomination: voci professionali di 6° livello dall'API INAPP."""
+    """unit (codice dell'unità professionale), denomination: voci professionali di 6° livello dall'API INAPP."""
     j = _read_inapp_json(snap.path("inapp_classificazione_flag2.json"))
     rows = [
         (h["_source"]["fkLivello"], h["_source"]["nome"].strip())
@@ -58,7 +58,7 @@ def cp2021_denominations(snap: Snapshot) -> pl.DataFrame:
 
 
 def isco_crosswalk(snap: Snapshot) -> pl.DataFrame:
-    """unit (UP CP2021) -> isco3 (raccordo ufficiale ISTAT, univoco per UP)."""
+    """unit (unità professionale CP2021) -> isco3 (raccordo ufficiale ISTAT, univoco per unità)."""
     df = pl.read_excel(snap.path("raccordo-ISCO08_III-Cp2021_V.xlsx"))
     return df.select(
         pl.col("codice CP2021").cast(pl.Utf8).str.strip_chars().alias("unit"),
@@ -152,7 +152,7 @@ def ilo_genai_by_isco3(snap: Snapshot) -> pl.DataFrame:
 def icp_items(snap: Snapshot, datasets: tuple[int, ...] = (6, 7, 8, 21)) -> pl.DataFrame:
     """unit, dataset, item, value (0–100 'importanza'), label, question.
 
-    Una UP senza file o con risposta vuota non produce righe: resta "non disponibile".
+    Un'unità professionale senza file o con risposta vuota non produce righe: resta "non disponibile".
     """
     rows = []
     for unit_dir in sorted(p for p in snap.dir.iterdir() if p.is_dir()):
