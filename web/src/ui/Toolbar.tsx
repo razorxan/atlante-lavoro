@@ -11,7 +11,7 @@ const FAMILY_LABEL: Record<string, string> = {
 }
 
 export function Toolbar({ atlas }: { atlas: Atlas }) {
-  const { colorMetric, setColorMetric, areaMode, setAreaMode, profileOpen, setProfileOpen, setFocus, select } = useView()
+  const { colorMetric, setColorMetric, areaMode, setAreaMode, profileOpen, setProfileOpen, setFocus, select, viewMode, setViewMode } = useView()
   const metrics = Object.values(atlas.bundle.metrics)
   const families = [...new Set(metrics.map((m) => m.family))]
   return (
@@ -56,6 +56,14 @@ export function Toolbar({ atlas }: { atlas: Atlas }) {
             ))}
           </select>
         </label>
+        <div className="ctl seg" role="radiogroup" aria-label="Vista">
+          <button role="radio" aria-checked={viewMode === 'mappa'} onClick={() => setViewMode('mappa')}>
+            Mappa
+          </button>
+          <button role="radio" aria-checked={viewMode === 'elenco'} onClick={() => setViewMode('elenco')}>
+            Elenco
+          </button>
+        </div>
         <div className="ctl seg" role="radiogroup" aria-label="Area delle tessere">
           <span>Area</span>
           <button role="radio" aria-checked={areaMode === 'occupati'} onClick={() => setAreaMode('occupati')}>

@@ -12,6 +12,8 @@ import { toCriteria, useProfile } from './state/profile'
 import { ProfilePanel } from './ui/ProfilePanel'
 import { makeColor, makeCompatColor } from './viz/color'
 import { Treemap } from './viz/Treemap'
+import { Methodology } from './ui/Methodology'
+import { TreeView } from './ui/TreeView'
 import './App.css'
 
 function useBundle() {
@@ -32,7 +34,9 @@ function useFocusInUrl() {
   const setFocus = useView((s) => s.setFocus)
   useEffect(() => {
     const read = () => {
-      const code = decodeURIComponent(location.hash.replace(/^#\/?/, '')) || null
+      const raw = decodeURIComponent(location.hash.replace(/^#\/?/, ''))
+      if (raw === 'metodologia') return
+      const code = raw || null
       if (code !== useView.getState().focus) setFocus(code)
     }
     read()
@@ -41,14 +45,37 @@ function useFocusInUrl() {
   }, [setFocus])
   useEffect(() => {
     const want = focus ? `#/${focus}` : '#/'
+    if (location.hash === '#/metodologia') return
     if (location.hash !== want && !(location.hash === '' && want === '#/')) history.pushState(null, '', want)
   }, [focus])
 }
 
+function useHashPage(name: string): [boolean, () => void] {
+  const [on, setOn] = useState(() => location.hash === `#/${name}`)
+  useEffect(() => {
+    const f = () => setOn(location.hash === `#/${name}`)
+    window.addEventListener('hashchange', f)
+    window.addEventListener('popstate', f)
+    return () => {
+      window.removeEventListener('hashchange', f)
+      window.removeEventListener('popstate', f)
+    }
+  }, [name])
+  return [
+    on,
+    () => {
+      const f = useView.getState().focus
+      history.pushState(null, '', f ? `#/${f}` : '#/')
+      setOn(false)
+    },
+  ]
+}
+
 export default function App() {
+  const [showMethod, closeMethod] = useHashPage('metodologia')
   const { atlas, error } = useBundle()
   useFocusInUrl()
-  const { focus, colorMetric, areaMode, selected, profileOpen, setProfileOpen } = useView()
+  const { focus, colorMetric, areaMode, selected, profileOpen, setProfileOpen, viewMode } = useView()
   const profileState = useProfile()
   const criteria = useMemo(() => toCriteria(profileState), [profileState])
   const [hover, setHover] = useState<{ p: Profession; x: number; y: number } | null>(null)
@@ -96,11 +123,19 @@ export default function App() {
           <ProfilePanel atlas={atlas} results={results} criteria={criteria.criteria} onClose={() => setProfileOpen(false)} />
         )}
         <main className="app-map">
-          <Treemap atlas={atlas} color={color} onHover={onHover} current={profileState.currentUnit} />
+          {viewMode === 'mappa' ? (
+            <Treemap atlas={atlas} color={color} onHover={onHover} current={profileState.currentUnit} />
+          ) : (
+            <TreeView atlas={atlas} color={color} />
+          )}
         </main>
         {selected && <Detail atlas={atlas} code={selected} />}
       </div>
       <Legend color={color} atlas={atlas} compat={useCompat} />
+      {showMethod && <Methodology atlas={atlas} onClose={closeMethod} />}
+      <a className="method-link" href="#/metodologia">
+        Metodologia e fonti
+      </a>
       {hover && <Tooltip atlas={atlas} p={hover.p} x={hover.x} y={hover.y} color={color} />}
     </div>
   )

@@ -1,0 +1,19 @@
+.method { position: fixed; inset: 0; z-index: 80; background: rgba(5,6,8,.86); overflow-y: auto; backdrop-filter: blur(4px); }
+.method-inner { position: relative; max-width: 860px; margin: 40px auto; padding: 32px 40px 60px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; line-height: 1.6; font-size: 14px; }
+.method h1 { margin: 0 0 8px; font-size: 26px; letter-spacing: -0.02em; }
+.method h2 { margin: 32px 0 10px; font-size: 16px; color: var(--accent); }
+.method h3 { margin: 0 0 8px; font-size: 15px; }
+.method h4 { margin: 12px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-2); }
+.method .lead { color: #cfcfcf; font-size: 15px; }
+.method table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.method th, .method td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.method th { color: var(--ink-2); font-weight: 500; font-size: 12px; }
+.method-source { margin: 18px 0; padding: 16px; background: #0f1114; border: 1px solid var(--line); border-radius: 8px; }
+.method-source dl { display: grid; grid-template-columns: 110px 1fr; gap: 3px 12px; margin: 0; font-size: 13px; }
+.method-source dt { color: var(--ink-2); }
+.method-source dd { margin: 0; word-break: break-word; }
+.method-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; font-size: 13px; }
+.method-cols ul, .method-metrics { padding-left: 18px; margin: 0; }
+.method-metrics { font-size: 13px; }
+.method-metrics li { margin: 4px 0; }
+@media (max-width: 700px) { .method-inner { margin: 0; border-radius: 0; padding: 20px; } .method-cols { grid-template-columns: 1fr; } }
