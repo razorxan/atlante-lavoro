@@ -21,7 +21,7 @@ function useBundle() {
   const [atlas, setAtlas] = useState<Atlas | null>(null)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
-    fetch(`${import.meta.env.BASE_URL}data/bundle.json`)
+    fetch(`${import.meta.env.BASE_URL}data/bundle.json`, { cache: 'no-cache' }) // rivalida: un bundle rigenerato non resta in cache
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
       .then((b: Bundle) => setAtlas(buildAtlas(b)))
       .catch((e) => setError(String(e)))
@@ -101,13 +101,13 @@ export default function App() {
   return (
     <div className="app">
       <Toolbar atlas={atlas} />
-      {atlas.bundle.partialSnapshots?.length > 0 && (
-        <div className="partial-banner" role="status">
-          Dati parziali: lo scaricamento di {atlas.bundle.partialSnapshots.join(', ')} non era completo quando è stato
-          generato questo bundle. Le professioni senza dato risultano «non disponibile».
-        </div>
-      )}
       <div className="app-sub">
+        {atlas.bundle.partialSnapshots?.length > 0 && (
+          <div className="partial-banner" role="status">
+            Dati parziali: lo scaricamento di {atlas.bundle.partialSnapshots.join(', ')} non era completo quando è stato
+            generato questo bundle. Le professioni senza dato risultano «non disponibile».
+          </div>
+        )}
         <Breadcrumb atlas={atlas} />
         {areaMode === 'occupati' && proportional && (
           <p className="notice notice-quiet" role="note">

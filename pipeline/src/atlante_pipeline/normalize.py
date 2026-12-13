@@ -6,6 +6,7 @@ Nessuna funzione qui inventa valori: le righe assenti nella fonte restano assent
 from __future__ import annotations
 
 import json
+import math
 
 import polars as pl
 
@@ -140,13 +141,19 @@ def ses_by_isco1(snap: Snapshot) -> pl.DataFrame:
 def ilo_genai_by_isco3(snap: Snapshot) -> pl.DataFrame:
     """isco3, genai (media non ponderata dei mean_score_2025 delle occupazioni ISCO-4), n_isco4."""
     df = pl.read_excel(snap.path("Final_Scores_ISCO08_Gmyrek_et_al_2025.xlsx"))
-    occ = df.select(pl.col("ISCO_08").cast(pl.Utf8).alias("isco4"), "mean_score_2025").unique()
-    return (
-        occ.with_columns(isco3=pl.col("isco4").str.slice(0, 3))
-        .group_by("isco3")
-        .agg(genai=pl.col("mean_score_2025").mean(), n_isco4=pl.len())
-        .sort("isco3")
-    )
+    occ = df.select(pl.col("ISCO_08").cast(pl.Utf8).alias("isco4"), "mean_score_2025").unique().sort("isco4")
+    # Media calcolata in Python con fsum: esatta e indipendente dall'ordine (il group_by parallelo
+    # di Polars somma in ordine variabile e su valori al limite cambiava il terzo decimale).
+    groups: dict[str, list[float]] = {}
+    for isco4, score in occ.iter_rows():
+        groups.setdefault(isco4[:3], []).append(score)
+    return pl.DataFrame(
+        {
+            "isco3": list(groups),
+            "genai": [math.fsum(v) / len(v) for v in groups.values()],
+            "n_isco4": [len(v) for v in groups.values()],
+        }
+    ).sort("isco3")
 
 
 def icp_items(snap: Snapshot, datasets: tuple[int, ...] = (6, 7, 8, 21)) -> pl.DataFrame:
@@ -197,7 +204,8 @@ def inapp_eqf(snap: Snapshot) -> pl.DataFrame:
         if not f.exists():
             continue
         data = _read_inapp_json(f)
-        if isinstance(data, list) and data and data[0].get("eqf"):
+        # eqf "0" è il codice INAPP per "non disponibile" (es. tutto il 1° grande gruppo): non è un livello
+        if isinstance(data, list) and data and int(data[0].get("eqf") or 0) >= 1:
             r = data[0]
             rows.append({
                 "unit": unit_dir.name, "eqf": int(r["eqf"]),

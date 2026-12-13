@@ -321,6 +321,7 @@ def add_icp(ctx: Ctx, snap: Snapshot) -> None:
             "L'API non indica l'anno né l'edizione dell'indagine, né la numerosità per unità professionale.",
             "La trasformazione dalla scala ordinale originale a 0–100 non è documentata nell'API.",
             "Circa 20 intervistati per unità professionale: differenze piccole tra professioni non sono significative.",
+            "Livello EQF non assegnato da INAPP per 345 unità su 813: tutto il 1° grande gruppo, unità «cautelativamente non determinate» e unità senza risposta. Restano «non disponibile».",
             "Descrive la professione come la riportano i lavoratori intervistati: aspetti che dipendono dall'organizzazione (orari flessibili, lavoro da remoto) non sono misurati.",
         ],
         "transformations": ["Nessuna: valori riportati sulla scala della fonte; i nodi superiori mostrano la mediana non ponderata delle unità."],

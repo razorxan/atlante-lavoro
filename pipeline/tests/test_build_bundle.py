@@ -158,3 +158,9 @@ def test_build_is_deterministic_for_the_same_snapshots():
 
 def test_no_composite_indices_in_first_slice(bundle):
     assert not [m for m in bundle["metrics"] if "sintesi" in m]
+
+
+def test_eqf_zero_sentinel_means_not_available(bundle):
+    # INAPP restituisce eqf "0" con la nota "non disponibile per le unità del primo Grande Gruppo"
+    unit = by_code(bundle)["1.1.1.2.0"]
+    assert "eqf" not in unit["metrics"]
