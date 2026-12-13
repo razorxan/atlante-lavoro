@@ -6,8 +6,8 @@ export const COMPAT = '__compat'
 
 export interface ViewState {
   profileOpen: boolean
-  viewMode: 'mappa' | 'elenco'
-  setViewMode(m: 'mappa' | 'elenco'): void
+  viewMode: 'mappa' | 'dispersione' | 'elenco'
+  setViewMode(m: ViewState['viewMode']): void
   setProfileOpen(v: boolean): void
   /** Nodo della gerarchia mostrato a tutto schermo (null = tutti gli occupati). */
   focus: string | null

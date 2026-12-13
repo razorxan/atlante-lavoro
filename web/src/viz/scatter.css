@@ -1,0 +1,7 @@
+.scatter { display: grid; grid-template-rows: auto 1fr; height: 100%; min-height: 0; }
+.scatter-ctl { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 4px 0 8px; }
+.scatter-plot { min-height: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
+.axis-tick { font-size: 10px; fill: #9c9c9c; font-variant-numeric: tabular-nums; }
+.axis-title { font-size: 12px; fill: #cfcfcf; }
+.dot { cursor: pointer; transition: r 120ms; }
+.dot:hover { stroke: #fff; stroke-width: 2; }

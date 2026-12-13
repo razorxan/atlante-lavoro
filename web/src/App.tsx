@@ -14,6 +14,7 @@ import { makeColor, makeCompatColor } from './viz/color'
 import { Treemap } from './viz/Treemap'
 import { Methodology } from './ui/Methodology'
 import { TreeView } from './ui/TreeView'
+import { Scatter } from './viz/Scatter'
 import './App.css'
 
 function useBundle() {
@@ -123,6 +124,8 @@ export default function App() {
         <main className="app-map">
           {viewMode === 'mappa' ? (
             <Treemap atlas={atlas} color={color} onHover={onHover} current={profileState.currentUnit} />
+          ) : viewMode === 'dispersione' ? (
+            <Scatter atlas={atlas} color={color} onHover={onHover} current={profileState.currentUnit} />
           ) : (
             <TreeView atlas={atlas} color={color} />
           )}

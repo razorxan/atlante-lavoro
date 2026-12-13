@@ -60,6 +60,9 @@ export function Toolbar({ atlas }: { atlas: Atlas }) {
           <button role="radio" aria-checked={viewMode === 'mappa'} onClick={() => setViewMode('mappa')}>
             Mappa
           </button>
+          <button role="radio" aria-checked={viewMode === 'dispersione'} onClick={() => setViewMode('dispersione')}>
+            Dispersione
+          </button>
           <button role="radio" aria-checked={viewMode === 'elenco'} onClick={() => setViewMode('elenco')}>
             Elenco
           </button>

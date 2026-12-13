@@ -22,7 +22,8 @@
   background: var(--surface-2); border: 1px solid var(--line); padding: 5px 10px; font-size: 13px;
 }
 .seg button:first-of-type { border-radius: 6px 0 0 6px; }
-.seg button:last-of-type { border-radius: 0 6px 6px 0; margin-left: -1px; }
+.seg button:last-of-type { border-radius: 0 6px 6px 0; }
+.seg button + button { margin-left: -1px; }
 .seg button[aria-checked='true'] { background: #2c3340; border-color: #4a5466; }
 
 .app-sub { display: flex; align-items: center; gap: 16px; padding: 6px 16px; min-height: 38px; flex-wrap: wrap; }
