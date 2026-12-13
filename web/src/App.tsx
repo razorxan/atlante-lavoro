@@ -15,6 +15,7 @@ import { Treemap } from './viz/Treemap'
 import { Methodology } from './ui/Methodology'
 import { TreeView } from './ui/TreeView'
 import { Scatter } from './viz/Scatter'
+import { Universe } from './viz/Universe'
 import { INTRO_SEEN_KEY, Intro } from './ui/Intro'
 import './App.css'
 
@@ -80,7 +81,7 @@ export default function App() {
   const criteria = useMemo(() => toCriteria(profileState), [profileState])
   const [hover, setHover] = useState<{ p: Profession; x: number; y: number } | null>(null)
   const [introOpen, setIntroOpen] = useState(() => !localStorage.getItem(INTRO_SEEN_KEY))
-  const onHover = useCallback((p: Profession | null, ev?: React.MouseEvent) => {
+  const onHover = useCallback((p: Profession | null, ev?: { clientX: number; clientY: number }) => {
     setHover(p && ev ? { p, x: ev.clientX, y: ev.clientY } : null)
   }, [])
 
@@ -111,26 +112,28 @@ export default function App() {
           </div>
         )}
         <Breadcrumb atlas={atlas} />
-        {areaMode === 'occupati' && proportional && (
+        {viewMode === 'mappa' && areaMode === 'occupati' && proportional && (
           <p className="notice notice-quiet" role="note">
             Area dei grandi gruppi = occupati {atlas.bundle.referenceYear} (ISTAT). Le suddivisioni interne{' '}
             <strong>non</strong> sono proporzionali: ISTAT non pubblica gli occupati sotto il grande gruppo.
           </p>
         )}
-        {areaMode === 'occupati' && !proportional && (
+        {viewMode === 'mappa' && areaMode === 'occupati' && !proportional && (
           <p className="notice" role="note">
             <strong>Area non proporzionale agli occupati.</strong> ISTAT pubblica gli occupati solo per grande
             gruppo: qui lo spazio del gruppo è diviso in parti uguali tra le sue unità professionali.
           </p>
         )}
-        {areaMode === 'unita' && <p className="notice notice-quiet">Area = numero di unità professionali.</p>}
+        {viewMode === 'mappa' && areaMode === 'unita' && <p className="notice notice-quiet">Area = numero di unità professionali.</p>}
       </div>
       <div className={`app-main${selected ? ' has-detail' : ''}${profileOpen ? ' has-profile' : ''}`}>
         {profileOpen && (
           <ProfilePanel atlas={atlas} results={results} criteria={criteria.criteria} onClose={() => setProfileOpen(false)} />
         )}
         <main className="app-map">
-          {viewMode === 'mappa' ? (
+          {viewMode === 'universo' ? (
+            <Universe atlas={atlas} color={color} onHover={onHover} current={profileState.currentUnit} />
+          ) : viewMode === 'mappa' ? (
             <Treemap atlas={atlas} color={color} onHover={onHover} current={profileState.currentUnit} />
           ) : viewMode === 'dispersione' ? (
             <Scatter atlas={atlas} color={color} onHover={onHover} current={profileState.currentUnit} />

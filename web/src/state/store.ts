@@ -6,7 +6,7 @@ export const COMPAT = '__compat'
 
 export interface ViewState {
   profileOpen: boolean
-  viewMode: 'mappa' | 'dispersione' | 'elenco'
+  viewMode: 'universo' | 'mappa' | 'dispersione' | 'elenco'
   setViewMode(m: ViewState['viewMode']): void
   setProfileOpen(v: boolean): void
   /** Nodo della gerarchia mostrato a tutto schermo (null = tutti gli occupati). */
@@ -32,7 +32,7 @@ export function focusFromHash(hash: string): string | null {
 export const useView = create<ViewState>((set) => ({
   focus: typeof location !== 'undefined' ? focusFromHash(location.hash) : null,
   profileOpen: false,
-  viewMode: 'mappa',
+  viewMode: 'universo',
   setViewMode: (viewMode) => set({ viewMode }),
   setProfileOpen: (profileOpen) => set({ profileOpen }),
   selected: null,

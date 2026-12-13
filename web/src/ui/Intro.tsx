@@ -26,9 +26,9 @@ export function Intro({ onClose }: { onClose: () => void }) {
   return (
     <div className="intro-backdrop" onClick={close}>
       <section className="intro" role="dialog" aria-modal="true" aria-labelledby="intro-title" onClick={(e) => e.stopPropagation()}>
-        <h2 id="intro-title">Tutte le professioni italiane, in una mappa</h2>
+        <h2 id="intro-title">Tutte le professioni italiane, in un universo</h2>
         <p className="intro-lead">
-          Ogni riquadro è un gruppo di professioni: più è grande, più persone ci lavorano. Dati ufficiali ISTAT, INAPP,
+          Ogni stella è una professione, e stelle vicine hanno giornate di lavoro simili. Dati ufficiali ISTAT, INAPP,
           Eurostat e ILO, con la fonte sempre indicata.
         </p>
         <ol className="intro-steps">
@@ -37,20 +37,21 @@ export function Intro({ onClose }: { onClose: () => void }) {
             <div>
               <h3>Esplora</h3>
               <p>
-                Clicca un riquadro per entrarci, fino alla singola professione. La <b>i</b> apre la scheda: cosa si fa,
-                quanto si guadagna in media, com'è la giornata. Per risalire usa il percorso in alto o il tasto indietro.
+                Trascina per ruotare, usa la rotella per avvicinarti, clicca una stella per aprirne la scheda: cosa si fa,
+                quanto si guadagna in media, com'è la giornata, e quali sono le professioni più simili. La vista
+                «Mappa» mostra invece quante persone lavorano in ogni gruppo.
               </p>
               <button
                 ref={first}
                 className="btn"
                 onClick={() => {
-                  setViewMode('mappa')
+                  setViewMode('universo')
                   setFocus(null)
                   select(null)
                   close()
                 }}
               >
-                Esplora la mappa
+                Esplora l'universo
               </button>
             </div>
           </li>
@@ -76,13 +77,12 @@ export function Intro({ onClose }: { onClose: () => void }) {
               <h3>Trova il tuo posto</h3>
               <p>
                 Indica cosa vuoi di più o di meno (lavoro all'aperto, stare seduti, autonomia, retribuzione…). Ottieni una
-                classifica spiegata e la mappa si colora: <span className="intro-blue">blu</span> se ti somiglia,{' '}
+                classifica spiegata e le stelle si colorano: <span className="intro-blue">blu</span> se ti somiglia,{' '}
                 <span className="intro-red">rosso</span> se è l'opposto. Il profilo resta solo nel tuo browser.
               </p>
               <button
                 className="btn-primary"
                 onClick={() => {
-                  setViewMode('mappa')
                   setProfileOpen(true)
                   close()
                 }}
@@ -93,7 +93,7 @@ export function Intro({ onClose }: { onClose: () => void }) {
           </li>
         </ol>
         <p className="intro-foot">
-          Il menu <b>Colore</b> cambia cosa indica il colore dei riquadri. Tratteggiato = dato non disponibile (mai zero).
+          Il menu <b>Colore</b> cambia cosa indica il colore. Nella mappa il tratteggio, nell'universo il grigio scuro = dato non disponibile (mai zero).
         </p>
         <button className="intro-close" onClick={close} aria-label="Chiudi">
           ×

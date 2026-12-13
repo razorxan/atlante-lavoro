@@ -60,6 +60,9 @@ export function Toolbar({ atlas, onHelp }: { atlas: Atlas; onHelp: () => void })
           </select>
         </label>
         <div className="ctl seg" role="radiogroup" aria-label="Vista">
+          <button role="radio" aria-checked={viewMode === 'universo'} onClick={() => setViewMode('universo')}>
+            Universo
+          </button>
           <button role="radio" aria-checked={viewMode === 'mappa'} onClick={() => setViewMode('mappa')}>
             Mappa
           </button>
@@ -70,15 +73,17 @@ export function Toolbar({ atlas, onHelp }: { atlas: Atlas; onHelp: () => void })
             Elenco
           </button>
         </div>
-        <div className="ctl seg" role="radiogroup" aria-label="Area delle tessere">
-          <span>Area</span>
-          <button role="radio" aria-checked={areaMode === 'occupati'} onClick={() => setAreaMode('occupati')}>
-            Occupati
-          </button>
-          <button role="radio" aria-checked={areaMode === 'unita'} onClick={() => setAreaMode('unita')}>
-            Unità professionali
-          </button>
-        </div>
+        {viewMode === 'mappa' && (
+          <div className="ctl seg" role="radiogroup" aria-label="Area delle tessere">
+            <span>Area</span>
+            <button role="radio" aria-checked={areaMode === 'occupati'} onClick={() => setAreaMode('occupati')}>
+              Occupati
+            </button>
+            <button role="radio" aria-checked={areaMode === 'unita'} onClick={() => setAreaMode('unita')}>
+              Unità professionali
+            </button>
+          </div>
+        )}
       </div>
     </header>
   )

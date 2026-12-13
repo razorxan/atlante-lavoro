@@ -9,6 +9,12 @@ test.beforeEach(async ({ page }, info) => {
   }
 })
 
+/** Apre la pagina e passa alla treemap (la vista iniziale è l'universo). */
+async function openMap(page: Page, url = '/') {
+  await page.goto(url)
+  await page.getByRole('radio', { name: 'Mappa' }).click()
+}
+
 function collectErrors(page: Page) {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
@@ -18,7 +24,7 @@ function collectErrors(page: Page) {
 
 test('opens on all employed people split into the nine major groups', async ({ page }) => {
   const errors = collectErrors(page)
-  await page.goto('/')
+  await openMap(page)
   await expect(page.locator('.tm-group')).toHaveCount(9)
   await expect(page.getByText('Professioni tecniche').first()).toBeVisible()
   await expect(page.getByText(/occupati 2025 \(ISTAT\)/)).toBeVisible()
@@ -26,11 +32,11 @@ test('opens on all employed people split into the nine major groups', async ({ p
 })
 
 test('drills down to a unit profession and back up via breadcrumb', async ({ page }) => {
-  await page.goto('/')
+  await openMap(page)
   await page.locator('.tm-group', { hasText: 'Artigiani, operai specializzati e agricoltori' }).first().click()
   await expect(page).toHaveURL(/#\/6$/)
   await expect(page.getByText('Area non proporzionale agli occupati')).toBeVisible()
-  await page.goto('/#/6.5.1')
+  await openMap(page, '/#/6.5.1')
   await page.locator('.tm-tile', { hasText: 'Pasticcieri e cioccolatai' }).click()
   await expect(page.getByRole('complementary', { name: /Scheda: Pasticcieri/ })).toBeVisible()
   await page.getByRole('button', { name: 'Tutti gli occupati' }).click()
@@ -46,14 +52,14 @@ test('finds a profession by a job title it lists among its denominations', async
 })
 
 test('shows unavailable data as unavailable, never as zero', async ({ page }) => {
-  await page.goto('/#/2.7')
+  await openMap(page, '/#/2.7')
   await page.getByRole('button', { name: /Apri la scheda di Specialisti in scienze informatiche|Apri la scheda/ }).first().click()
   const detail = page.getByRole('complementary', { name: /Scheda:/ })
   await expect(detail).toContainText('non pubblicati')
 })
 
 test('a local profile recolours the map, explains results and can be erased', async ({ page }) => {
-  await page.goto('/')
+  await openMap(page)
   await page.getByRole('button', { name: 'Trova il tuo posto' }).click()
   const row = page.locator('.ls-row', { hasText: 'Uso della posta elettronica' })
   await row.getByRole('radio', { name: 'meno, peso 3' }).click()
@@ -79,7 +85,7 @@ test('the list view is a keyboard-navigable tree', async ({ page }) => {
 })
 
 test('changing the colour metric shows its legend with source and hatching for missing data', async ({ page }) => {
-  await page.goto('/#/2')
+  await openMap(page, '/#/2')
   await page.getByLabel('Colore').selectOption('retribuzione_media_annua')
   const legend = page.getByRole('complementary', { name: 'Legenda del colore' })
   await expect(legend).toContainText('Retribuzione lorda media annua')
@@ -98,7 +104,7 @@ test('expanding a node in the list view moves the map focus too', async ({ page 
 
 test('first visit explains how to start and leads straight to the profile', async ({ page }) => {
   await page.goto('/')
-  const intro = page.getByRole('dialog', { name: 'Tutte le professioni italiane, in una mappa' })
+  const intro = page.getByRole('dialog', { name: 'Tutte le professioni italiane, in un universo' })
   await expect(intro).toBeVisible()
   await intro.getByRole('button', { name: 'Trova il tuo posto' }).click()
   await expect(intro).toBeHidden()
@@ -107,4 +113,16 @@ test('first visit explains how to start and leads straight to the profile', asyn
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.getByRole('button', { name: 'Come si usa' }).click()
   await expect(page.getByRole('dialog')).toBeVisible()
+})
+
+test('the universe places professions by similarity and shows the closest ones on selection', async ({ page }) => {
+  const errors = collectErrors(page)
+  await page.goto('/')
+  await expect(page.getByRole('img', { name: /Universo di \d+ unità professionali/ })).toBeVisible()
+  await expect(page.getByText("Come leggere l'universo")).toBeVisible()
+  await page.getByRole('combobox', { name: /Cerca una professione/ }).fill('pasticciere')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('complementary', { name: /Scheda: Pasticcieri e cioccolatai/ })).toBeVisible()
+  await expect(page.locator('.ulabel-neighbour')).toHaveCount(5)
+  expect(errors).toEqual([])
 })
