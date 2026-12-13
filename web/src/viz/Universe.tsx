@@ -7,6 +7,7 @@ import { galaxyLayout } from '../data/galaxy'
 import { project } from '../data/projection'
 import { useView } from '../state/store'
 import type { ColorFn } from './color'
+import { starMaterial } from './starMaterial'
 import './universe.css'
 
 /**
@@ -21,6 +22,11 @@ type Layout = 'galassie' | 'somiglianza'
 type XYZ = [number, number, number]
 
 const SPREAD = 5.4
+/** Una stella mostra il nome quando a schermo supera questi pixel (al massimo MAX_NEAR_LABELS). */
+const NAME_PX = 8
+const MAX_NEAR_LABELS = 24
+/** Priorità delle etichette quando si sovrappongono: vince il numero più basso. */
+const PRIORITY: Record<string, number> = { selected: 0, hover: 1, neighbour: 2, current: 3, group: 4, cluster: 5, near: 6 }
 const NEUTRAL = new THREE.Color('#cfd8e6')
 const MISSING = new THREE.Color('#3a4150')
 const BG = new THREE.Color('#0b0d11')
@@ -28,22 +34,6 @@ const WHITE = new THREE.Color('#ffffff')
 const HOME: Record<Layout, { cam: XYZ; target: XYZ }> = {
   galassie: { cam: [0, 56, 98], target: [0, 0, 0] },
   somiglianza: { cam: [0, 6, 46], target: [0, 0, 0] },
-}
-
-function glowTexture(): THREE.Texture {
-  const c = document.createElement('canvas')
-  c.width = c.height = 64
-  const g = c.getContext('2d')!
-  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32)
-  grad.addColorStop(0, 'rgba(255,255,255,1)')
-  grad.addColorStop(0.25, 'rgba(255,255,255,0.85)')
-  grad.addColorStop(0.5, 'rgba(255,255,255,0.18)')
-  grad.addColorStop(1, 'rgba(255,255,255,0)')
-  g.fillStyle = grad
-  g.fillRect(0, 0, 64, 64)
-  const t = new THREE.CanvasTexture(c)
-  t.colorSpace = THREE.SRGBColorSpace
-  return t
 }
 
 function nebulaTexture(): THREE.Texture {
@@ -143,11 +133,12 @@ export function Universe({
     core: THREE.Points
     links: THREE.LineSegments
     nebulae: THREE.Group
-    ring: THREE.Sprite
     fly?: { from: THREE.Vector3; to: THREE.Vector3; tFrom: THREE.Vector3; tTo: THREE.Vector3; t0: number }
     morph?: { from: Float32Array; to: Float32Array; t0: number }
   } | null>(null)
   const [hoverIdx, setHoverIdx] = useState<number | null>(null)
+  const [near, setNear] = useState<number[]>([])
+  const nearRef = useRef<number[]>([])
   const reduced = useMemo(() => matchMedia('(prefers-reduced-motion: reduce)').matches, [])
 
   const flyTo = (cam: XYZ, target: XYZ) => {
@@ -204,18 +195,23 @@ export function Universe({
       dust[i] = (r - Math.floor(r)) * 400 - 200
     }
     dustGeo.setAttribute('position', new THREE.BufferAttribute(dust, 3))
-    scene.add(new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: '#2b3342', size: 0.4 })))
+    const dustMat = starMaterial()
+    dustMat.uniforms.uWorldSize.value = 0.12
+    dustMat.uniforms.uMinPx.value = 1
+    dustMat.uniforms.uMaxPx.value = 2.5
+    dustGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(dust.length).fill(0.2), 3))
+    dustGeo.setAttribute('state', new THREE.BufferAttribute(new Float32Array(dust.length / 3), 1))
+    scene.add(new THREE.Points(dustGeo, dustMat))
 
     const geo = new THREE.BufferGeometry()
     geo.setAttribute('position', new THREE.BufferAttribute(targets[layoutRef.current].slice(), 3))
     geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(placed.length * 3), 3))
-    const tex = glowTexture()
-    const glow = new THREE.Points(
-      geo,
-      new THREE.PointsMaterial({ size: 2, map: tex, vertexColors: true, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }),
-    )
-    const core = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.95, map: tex, vertexColors: true, transparent: true, depthWrite: false }))
-    scene.add(glow, core)
+    geo.setAttribute('state', new THREE.BufferAttribute(new Float32Array(placed.length), 1))
+    const stars = starMaterial()
+    stars.uniforms.uPixelRatio.value = renderer.getPixelRatio()
+    dustMat.uniforms.uPixelRatio.value = renderer.getPixelRatio()
+    const core = new THREE.Points(geo, stars)
+    scene.add(core)
 
     // Nebulose: estensione delle galassie (area ∝ occupati), visibili solo nella disposizione a galassie
     const nebTex = nebulaTexture()
@@ -224,6 +220,7 @@ export function Universe({
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: nebTex, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending }))
       s.position.set(...g.center)
       s.scale.setScalar(g.radius * 3)
+      s.userData.radius = g.radius
       nebulae.add(s)
     }
     nebulae.visible = layoutRef.current === 'galassie'
@@ -253,12 +250,7 @@ export function Universe({
     links.visible = layoutRef.current === 'somiglianza'
     scene.add(links)
 
-    const ring = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: '#f5a524', transparent: true, opacity: 0.9, depthWrite: false }))
-    ring.scale.setScalar(2.2)
-    ring.visible = false
-    scene.add(ring)
-
-    three.current = { renderer, scene, camera, controls, core, links, nebulae, ring }
+    three.current = { renderer, scene, camera, controls, core, links, nebulae }
 
     const syncLinks = () => {
       const p = geo.getAttribute('position') as THREE.BufferAttribute
@@ -276,10 +268,13 @@ export function Universe({
       renderer.setSize(width, height)
       camera.aspect = width / Math.max(1, height)
       camera.updateProjectionMatrix()
+      stars.uniforms.uScale.value = height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)))
+      dustMat.uniforms.uScale.value = stars.uniforms.uScale.value
     })
     ro.observe(el)
 
     let raf = 0
+    let lastNear = 0
     const v = new THREE.Vector3()
     const ease = (k: number) => (k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2)
     const tick = (now: number) => {
@@ -301,14 +296,51 @@ export function Universe({
         if (k >= 1) t.morph = undefined
       }
       controls.update()
+      // Le nebulose svaniscono quando ci si entra: dentro conta il dettaglio delle stelle
+      for (const n of nebulae.children as THREE.Sprite[]) {
+        const r = n.userData.radius as number
+        const d = camera.position.distanceTo(n.position)
+        n.material.opacity = 0.9 * THREE.MathUtils.clamp((d - r * 1.3) / (r * 2.5), 0, 1)
+      }
+      // Più vicino = più nomi: ogni 300 ms, le stelle vicine alla camera e al centro della vista
+      if (now - lastNear > 300) {
+        lastNear = now
+        const p = geo.getAttribute('position') as THREE.BufferAttribute
+        const cand: { i: number; score: number }[] = []
+        for (let i = 0; i < p.count; i++) {
+          v.set(p.getX(i), p.getY(i), p.getZ(i))
+          const dist = camera.position.distanceTo(v)
+          if ((stars.uniforms.uWorldSize.value * stars.uniforms.uScale.value) / dist < NAME_PX) continue
+          v.project(camera)
+          if (v.z > 1 || Math.abs(v.x) > 0.92 || Math.abs(v.y) > 0.9) continue
+          cand.push({ i, score: dist * (1 + Math.hypot(v.x, v.y)) })
+        }
+        cand.sort((a, b) => a.score - b.score)
+        const next = cand.slice(0, MAX_NEAR_LABELS).map((c) => c.i).sort((a, b) => a - b)
+        if (next.join() !== nearRef.current.join()) {
+          nearRef.current = next
+          setNear(next)
+        }
+      }
       renderer.render(scene, camera)
       const lh = labelsHost.current
       if (lh) {
         const { width, height } = renderer.domElement.getBoundingClientRect()
-        for (const node of Array.from(lh.children) as HTMLElement[]) {
+        // Posiziona, poi nasconde le etichette meno importanti che ne coprono altre
+        const nodes = (Array.from(lh.children) as HTMLElement[]).sort((a, b) => Number(a.dataset.p) - Number(b.dataset.p))
+        const placedBoxes: DOMRect[] = []
+        for (const node of nodes) {
           v.set(Number(node.dataset.x), Number(node.dataset.y), Number(node.dataset.z)).project(camera)
           node.style.transform = `translate(${((v.x + 1) / 2) * width}px, ${((1 - v.y) / 2) * height}px)`
-          node.style.visibility = v.z > 1 ? 'hidden' : ''
+          if (v.z > 1) {
+            node.style.visibility = 'hidden'
+            continue
+          }
+          node.style.visibility = ''
+          const b = node.getBoundingClientRect()
+          const hit = placedBoxes.some((o) => b.left < o.right && b.right > o.left && b.top < o.bottom && b.bottom > o.top)
+          if (hit && Number(node.dataset.p) >= PRIORITY.group) node.style.visibility = 'hidden'
+          else placedBoxes.push(b)
         }
       }
       raf = requestAnimationFrame(tick)
@@ -323,7 +355,8 @@ export function Universe({
       geo.dispose()
       linkGeo.dispose()
       dustGeo.dispose()
-      tex.dispose()
+      stars.dispose()
+      dustMat.dispose()
       nebTex.dispose()
       el.removeChild(renderer.domElement)
       three.current = null
@@ -384,13 +417,16 @@ export function Universe({
     const t = three.current
     if (!t) return
     t.scene.getObjectByName('sel-links')?.removeFromParent()
-    if (!selected || !index.has(selected)) {
-      t.ring.visible = false
-      return
+    const state = t.core.geometry.getAttribute('state') as THREE.BufferAttribute
+    ;(state.array as Float32Array).fill(0)
+    if (current && index.has(current)) state.setX(index.get(current)!, 3)
+    if (selected && index.has(selected)) {
+      for (const nb of proj.neighbours.get(selected)!.slice(0, 5)) if (index.has(nb)) state.setX(index.get(nb)!, 2)
+      state.setX(index.get(selected)!, 1)
     }
+    state.needsUpdate = true
+    if (!selected || !index.has(selected)) return
     const target = at(selected)
-    t.ring.position.set(...target)
-    t.ring.visible = true
     t.controls.autoRotate = false
     frame(target, layout === 'galassie' ? 18 : 14)
     const seg: number[] = []
@@ -401,7 +437,7 @@ export function Universe({
     l.name = 'sel-links'
     t.scene.add(l)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected, index, proj, layout, targets])
+  }, [selected, current, index, proj, layout, targets])
 
   // Puntatore: hover e clic (un trascinamento non è un clic)
   useEffect(() => {
@@ -483,11 +519,19 @@ export function Universe({
     }
     if (current && index.has(current) && current !== selected)
       out.push({ key: 'cur', xyz: at(current), text: `Tu: ${atlas.byCode.get(current)!.name}`, kind: 'current' })
+    const shown = new Set(out.map((l) => l.key.replace(/^(nb|cur|sel)/, '')))
+    if (selected) shown.add(selected)
+    if (current) shown.add(current)
+    for (const i of near) {
+      const code = placed[i].code
+      if (shown.has(code) || i === hoverIdx) continue
+      out.push({ key: 'near' + code, xyz: at(code), text: placed[i].name, kind: 'near' })
+    }
     if (hoverIdx !== null && placed[hoverIdx].code !== selected)
       out.push({ key: 'hov', xyz: at(placed[hoverIdx].code), text: placed[hoverIdx].name, kind: 'hover' })
     return out
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [atlas, majors, placed, proj, gal, layout, focusGalaxy, selected, current, index, hoverIdx, targets])
+  }, [atlas, majors, placed, proj, gal, layout, focusGalaxy, selected, current, index, hoverIdx, targets, near])
 
   const overview = () => {
     select(null)
@@ -520,6 +564,7 @@ export function Universe({
               data-x={l.xyz[0]}
               data-y={l.xyz[1]}
               data-z={l.xyz[2]}
+              data-p={PRIORITY[l.kind.split(' ')[0]]}
               onClick={() => {
                 select(null)
                 setFocus(l.code!)
@@ -529,7 +574,7 @@ export function Universe({
               {l.sub && <small>{l.sub}</small>}
             </button>
           ) : (
-            <span key={l.key} aria-hidden="true" className={`ulabel ulabel-${l.kind}`} data-x={l.xyz[0]} data-y={l.xyz[1]} data-z={l.xyz[2]}>
+            <span key={l.key} aria-hidden="true" className={`ulabel ulabel-${l.kind}`} data-x={l.xyz[0]} data-y={l.xyz[1]} data-z={l.xyz[2]} data-p={PRIORITY[l.kind]}>
               {l.text}
             </span>
           ),
