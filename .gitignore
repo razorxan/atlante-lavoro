@@ -8,5 +8,4 @@ data/interim/
 .DS_Store
 test-results/
 playwright-report/
-web/public/data/
 .scratch/*/screenshots/
