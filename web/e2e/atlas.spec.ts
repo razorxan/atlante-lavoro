@@ -117,12 +117,25 @@ test('first visit explains how to start and leads straight to the profile', asyn
 
 test('the universe places professions by similarity and shows the closest ones on selection', async ({ page }) => {
   const errors = collectErrors(page)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
   await expect(page.getByRole('img', { name: /Universo di \d+ unità professionali/ })).toBeVisible()
-  await expect(page.getByText("Come leggere l'universo")).toBeVisible()
+  await expect(page.getByRole('radio', { name: 'Per gruppo' })).toBeChecked()
   await page.getByRole('combobox', { name: /Cerca una professione/ }).fill('pasticciere')
   await page.keyboard.press('Enter')
   await expect(page.getByRole('complementary', { name: /Scheda: Pasticcieri e cioccolatai/ })).toBeVisible()
   await expect(page.locator('.ulabel-neighbour')).toHaveCount(5)
   expect(errors).toEqual([])
+})
+
+test('galaxies are the major groups, sized and labelled with employment, and can be entered', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }) // niente rotazione automatica: etichette ferme
+  await page.goto('/')
+  const galaxy = page.getByRole('button', { name: /^Professioni tecniche/ })
+  await expect(galaxy).toContainText('mln occupati')
+  await galaxy.click()
+  await expect(page).toHaveURL(/#\/3$/)
+  await expect(page.getByRole('button', { name: /Professioni tecniche nelle scienze della salute/ })).toBeVisible()
+  await page.getByRole('radio', { name: 'Per somiglianza' }).click()
+  await expect(page.getByText('Stelle vicine = giornate di lavoro simili')).toBeVisible()
 })
