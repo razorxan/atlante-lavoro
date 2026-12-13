@@ -1,5 +1,6 @@
 import type { Atlas } from '../data/atlas'
-import { useView } from '../state/store'
+import { COMPAT, useView } from '../state/store'
+import { ProfessionPicker } from './ProfessionPicker'
 
 const FAMILY_LABEL: Record<string, string> = {
   occupazione: 'Occupazione',
@@ -10,7 +11,7 @@ const FAMILY_LABEL: Record<string, string> = {
 }
 
 export function Toolbar({ atlas }: { atlas: Atlas }) {
-  const { colorMetric, setColorMetric, areaMode, setAreaMode } = useView()
+  const { colorMetric, setColorMetric, areaMode, setAreaMode, profileOpen, setProfileOpen, setFocus, select } = useView()
   const metrics = Object.values(atlas.bundle.metrics)
   const families = [...new Set(metrics.map((m) => m.family))]
   return (
@@ -18,11 +19,30 @@ export function Toolbar({ atlas }: { atlas: Atlas }) {
       <h1 className="brand">
         Atlante del lavoro <span>italiano</span>
       </h1>
+      <div className="toolbar-search">
+        <ProfessionPicker
+          atlas={atlas}
+          value={null}
+          unitsOnly={false}
+          clearOnPick
+          placeholder="Cerca una professione o un mestiere (es. pizzaiolo)…"
+          onChange={(code) => {
+            if (!code) return
+            const p = atlas.byCode.get(code)!
+            setFocus(p.level === 5 ? p.parent : code)
+            select(code)
+          }}
+        />
+      </div>
       <div className="toolbar-controls">
+        <button className={`btn-primary${profileOpen ? ' on' : ''}`} onClick={() => setProfileOpen(!profileOpen)} aria-pressed={profileOpen}>
+          Trova il tuo posto
+        </button>
         <label className="ctl">
           <span>Colore</span>
           <select value={colorMetric ?? ''} onChange={(e) => setColorMetric(e.target.value || null)}>
-            <option value="">Nessuno</option>
+            <option value="">Automatico</option>
+            <option value={COMPAT}>Compatibilità con il profilo</option>
             {families.map((f) => (
               <optgroup key={f} label={FAMILY_LABEL[f] ?? f}>
                 {metrics

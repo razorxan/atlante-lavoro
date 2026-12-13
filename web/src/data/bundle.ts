@@ -36,7 +36,10 @@ export interface MetricDef {
   family: 'occupazione' | 'economia' | 'stile' | 'accesso' | 'prospettive'
   /** Se presente, il valore è un descrittore su scala ordinale [min, max]. */
   scale?: [number, number]
-  /** Direzione "desiderabile" non è imposta: la decide il profilo. */
+  /** Per i descrittori INAPP: codice dell'item, dataset e domanda originale. */
+  item?: string
+  dataset?: number
+  question?: string
 }
 
 /**
@@ -50,8 +53,12 @@ export interface MetricValue {
   hi?: number
   /** Numerosità campionaria, se nota. */
   n?: number
-  /** Il valore è ereditato da un livello superiore (es. stima a 3 cifre applicata a una 5 cifre). */
-  fromLevel?: number
+  /** Il valore è ereditato da un gruppo di un'altra classificazione (es. "ISCO-08 OC2"). */
+  inherited?: string
+  inheritedName?: string
+  /** Nodo non foglia: mediana non ponderata delle unità professionali (n con dato su `of`). */
+  agg?: 'median-units'
+  of?: number
   /** Avviso di affidabilità della fonte (es. stima con CV elevato). */
   flag?: 'low-reliability' | 'suppressed-children'
 }
@@ -65,6 +72,10 @@ export interface Profession {
   /** Denominazioni esemplificative ISTAT. */
   examples?: string[]
   metrics: Record<string, MetricValue>
+  isco3?: string
+  isco3Name?: string
+  eqfDetail?: { conoscenza: number; abilita: number; competenza: number }
+  riasec?: string[]
   /** Serie storiche (solo dove la fonte le pubblica per questo livello). */
   series?: Record<string, { t: string; v: number }[]>
   /** Occupati per ripartizione (migliaia), anno di riferimento. */

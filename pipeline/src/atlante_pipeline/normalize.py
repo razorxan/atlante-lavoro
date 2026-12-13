@@ -99,3 +99,109 @@ def rcfl_employment(snap: Snapshot) -> pl.DataFrame:
         )
         .sort("code", "freq", "period")
     )
+
+
+def _jsonstat_rows(path) -> list[dict]:
+    """JSON-stat 2.0 (Eurostat) → righe {dim: code, ..., value, status}."""
+    import itertools
+
+    j = json.loads(path.read_text())
+    ids, size = j["id"], j["size"]
+    cats = [sorted(j["dimension"][d]["category"]["index"].items(), key=lambda x: x[1]) for d in ids]
+    rows = []
+    for combo in itertools.product(*cats):
+        idx = 0
+        for (_, i), s in zip(combo, size):
+            idx = idx * s + i
+        v = j["value"].get(str(idx))
+        if v is None:
+            continue
+        row = dict(zip(ids, (c for c, _ in combo)))
+        row["value"] = v
+        row["status"] = j.get("status", {}).get(str(idx))
+        rows.append(row)
+    return rows
+
+
+def ses_by_isco1(snap: Snapshot) -> pl.DataFrame:
+    """isco1 (OC1..OC9, OC0), annual (EUR), hourly (EUR): totale sessi ed età, imprese ≥10 addetti."""
+    out = {}
+    for name, col in (("earn_ses22_28_IT.json", "annual"), ("earn_ses22_14_IT.json", "hourly")):
+        for r in _jsonstat_rows(snap.path(name)):
+            if (
+                r["sex"] == "T" and r["age"] == "TOTAL" and r["indic_se"] == "ERN"
+                and r["unit"] == "EUR" and r["sizeclas"] == "GE10"
+                and r["isco08"].startswith("OC") and len(r["isco08"]) == 3
+            ):
+                out.setdefault(r["isco08"], {})[col] = float(r["value"])
+    return pl.DataFrame([{"isco1": k, **v} for k, v in sorted(out.items())])
+
+
+def ilo_genai_by_isco3(snap: Snapshot) -> pl.DataFrame:
+    """isco3, genai (media non ponderata dei mean_score_2025 delle occupazioni ISCO-4), n_isco4."""
+    df = pl.read_excel(snap.path("Final_Scores_ISCO08_Gmyrek_et_al_2025.xlsx"))
+    occ = df.select(pl.col("ISCO_08").cast(pl.Utf8).alias("isco4"), "mean_score_2025").unique()
+    return (
+        occ.with_columns(isco3=pl.col("isco4").str.slice(0, 3))
+        .group_by("isco3")
+        .agg(genai=pl.col("mean_score_2025").mean(), n_isco4=pl.len())
+        .sort("isco3")
+    )
+
+
+def icp_items(snap: Snapshot, datasets: tuple[int, ...] = (6, 7, 8, 21)) -> pl.DataFrame:
+    """unit, dataset, item, value (0–100 'importanza'), label, question.
+
+    Una UP senza file o con risposta vuota non produce righe: resta "non disponibile".
+    """
+    rows = []
+    for unit_dir in sorted(p for p in snap.dir.iterdir() if p.is_dir()):
+        for ds in datasets:
+            f = unit_dir / f"ds{ds}.json"
+            if not f.exists():
+                continue
+            data = _read_inapp_json(f)
+            if not isinstance(data, dict):
+                continue
+            for item, rec in data.items():
+                if "importanza" not in rec:
+                    continue
+                label = (rec.get("label") or [{}])[0]
+                rows.append({
+                    "unit": unit_dir.name, "dataset": ds, "item": item,
+                    "value": float(rec["importanza"]),
+                    "label": (label.get("descDimensione") or "").strip(),
+                    "question": (label.get("longDescDimensione") or "").strip(),
+                })
+    schema = {"unit": pl.Utf8, "dataset": pl.Int64, "item": pl.Utf8, "value": pl.Float64, "label": pl.Utf8, "question": pl.Utf8}
+    return pl.DataFrame(rows, schema=schema)
+
+
+def icp_riasec(snap: Snapshot) -> dict[str, list[str]]:
+    """unit -> codici Holland in ordine di rilevanza (1 Realistico … 6 Convenzionale)."""
+    out = {}
+    for unit_dir in sorted(p for p in snap.dir.iterdir() if p.is_dir()):
+        f = unit_dir / "ds22.json"
+        if f.exists():
+            data = _read_inapp_json(f)
+            if isinstance(data, dict) and data:
+                out[unit_dir.name] = list(data.keys())
+    return out
+
+
+def inapp_eqf(snap: Snapshot) -> pl.DataFrame:
+    """unit, eqf, conoscenza, abilita, competenza (livelli EQF assegnati dal modello INAPP)."""
+    rows = []
+    for unit_dir in sorted(p for p in snap.dir.iterdir() if p.is_dir()):
+        f = unit_dir / "eqf.json"
+        if not f.exists():
+            continue
+        data = _read_inapp_json(f)
+        if isinstance(data, list) and data and data[0].get("eqf"):
+            r = data[0]
+            rows.append({
+                "unit": unit_dir.name, "eqf": int(r["eqf"]),
+                "conoscenza": int(r["conoscenza"]), "abilita": int(r["abilita"]), "competenza": int(r["competenza"]),
+            })
+    schema = {"unit": pl.Utf8, "eqf": pl.Int64, "conoscenza": pl.Int64, "abilita": pl.Int64, "competenza": pl.Int64}
+    return pl.DataFrame(rows, schema=schema)

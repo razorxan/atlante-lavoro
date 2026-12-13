@@ -60,3 +60,46 @@ export function makeColor(atlas: Atlas, metricId: string | null, visible: Profes
     },
   }
 }
+
+// Divergente blu ↔ rosso con punto medio grigio (skill dataviz): blu = compatibile
+export const DIV = ['#b8383a', '#d4605f', '#e59291', '#4a4d55', '#7fb0ea', '#4f93e6', '#2370cd']
+const EXCLUDED: CSSProperties = {
+  background: 'repeating-linear-gradient(135deg, #121418 0 6px, #191c21 6px 8px)',
+  opacity: 0.55,
+}
+
+/**
+ * Colore per compatibilità con il profilo.
+ * Unità: punteggio in [-1, 1]; escluse dai vincoli = attenuate; senza punteggio = neutre.
+ * Nodi superiori: punteggio migliore tra le unità non escluse che contengono.
+ */
+export function makeCompatColor(
+  atlas: Atlas,
+  byCode: Map<string, { excluded: boolean; score: number | null }>,
+): ColorFn {
+  const q = scaleQuantize<string>().domain([-1, 1]).range(DIV)
+  const best = (p: Profession): { excluded: boolean; score: number | null } | undefined => {
+    if (p.level === 5) return byCode.get(p.code)
+    const rs = atlas.units(p.code).map((u) => byCode.get(u.code)).filter((r) => r && !r.excluded)
+    if (!rs.length) return { excluded: true, score: null }
+    const scores = rs.map((r) => r!.score).filter((s): s is number => s !== null)
+    return { excluded: false, score: scores.length ? Math.max(...scores) : null }
+  }
+  return {
+    metric: null,
+    domain: [-1, 1],
+    steps: DIV,
+    value: (p) => best(p)?.score ?? undefined,
+    style: (p) => {
+      const r = best(p)
+      if (!r) return { background: '#2a2f37' }
+      if (r.excluded) return EXCLUDED
+      if (r.score === null) return { background: '#2a2f37' }
+      return { background: q(r.score) }
+    },
+    ink: (p) => {
+      const r = best(p)
+      return r?.excluded ? '#6b6f78' : '#efefef'
+    },
+  }
+}

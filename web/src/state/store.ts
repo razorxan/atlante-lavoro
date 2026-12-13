@@ -1,7 +1,12 @@
 import { create } from 'zustand'
 import type { AreaMode } from '../data/atlas'
 
+/** Valore speciale di colorMetric: colora per compatibilità con il profilo. */
+export const COMPAT = '__compat'
+
 export interface ViewState {
+  profileOpen: boolean
+  setProfileOpen(v: boolean): void
   /** Nodo della gerarchia mostrato a tutto schermo (null = tutti gli occupati). */
   focus: string | null
   /** Professione aperta nella scheda. */
@@ -18,6 +23,8 @@ export interface ViewState {
 
 export const useView = create<ViewState>((set) => ({
   focus: null,
+  profileOpen: false,
+  setProfileOpen: (profileOpen) => set({ profileOpen }),
   selected: null,
   colorMetric: null,
   areaMode: 'occupati',

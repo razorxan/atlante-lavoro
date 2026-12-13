@@ -48,11 +48,15 @@ export function Treemap({
   atlas,
   color,
   onHover,
+  current,
 }: {
   atlas: Atlas
   color: ColorFn
   onHover(p: Profession | null, ev?: React.MouseEvent): void
+  /** Professione attuale del profilo: evidenziata insieme ai suoi antenati. */
+  current?: string | null
 }) {
+  const isCurrent = (code: string) => !!current && (current === code || current.startsWith(code + '.'))
   const { focus, areaMode, zoomFrom, setFocus, select, selected } = useView()
   const [ref, { w, h }] = useSize<HTMLDivElement>()
   const stageRef = useRef<HTMLDivElement>(null)
@@ -113,13 +117,25 @@ export function Treemap({
           return (
             <div
               key={p.code}
-              className={`tm-group${leafGroup ? ' tm-leafgroup' : ''}${selected === p.code ? ' is-selected' : ''}`}
+              className={`tm-group${leafGroup ? ' tm-leafgroup' : ''}${selected === p.code ? ' is-selected' : ''}${isCurrent(p.code) ? ' is-current' : ''}`}
               style={{ left: g.x0, top: g.y0, width: gw, height: gh, ...(leafGroup ? color.style(p) : {}) }}
               onClick={() => enter(g)}
               onMouseMove={(e) => leafGroup && onHover(p, e)}
               onMouseLeave={() => onHover(null)}
             >
               <div className="tm-group-label" title={p.name}>
+                {!leafGroup && gw > 90 && (
+                  <button
+                    className="tm-info"
+                    aria-label={`Apri la scheda di ${p.name}`}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      select(p.code)
+                    }}
+                  >
+                    i
+                  </button>
+                )}
                 <span className="tm-code">{p.code}</span> {gw > 70 ? p.name : ''}
                 {occ !== undefined && gw > 160 && (
                   <span className="tm-occ"> · {fmtThousands.format(occ * 1000)} occupati</span>
@@ -132,7 +148,7 @@ export function Treemap({
                 return (
                   <div
                     key={cp.code}
-                    className={`tm-tile${selected === cp.code ? ' is-selected' : ''}`}
+                    className={`tm-tile${selected === cp.code ? ' is-selected' : ''}${isCurrent(cp.code) ? ' is-current' : ''}`}
                     style={{ left: c.x0 - g.x0, top: c.y0 - g.y0, width: cw, height: ch, ...color.style(cp) }}
                     onMouseMove={(e) => onHover(cp, e)}
                     onClick={(e) => {

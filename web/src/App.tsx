@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { buildAtlas, isAreaProportional, type Atlas } from './data/atlas'
 import type { Bundle, Profession } from './data/bundle'
-import { useView } from './state/store'
+import { COMPAT, useView } from './state/store'
 import { Breadcrumb } from './ui/Breadcrumb'
+import { Detail } from './ui/Detail'
 import { Legend } from './ui/Legend'
 import { Toolbar } from './ui/Toolbar'
 import { Tooltip } from './ui/Tooltip'
-import { makeColor } from './viz/color'
+import { evaluate } from './match/evaluate'
+import { toCriteria, useProfile } from './state/profile'
+import { ProfilePanel } from './ui/ProfilePanel'
+import { makeColor, makeCompatColor } from './viz/color'
 import { Treemap } from './viz/Treemap'
 import './App.css'
 
@@ -44,18 +48,24 @@ function useFocusInUrl() {
 export default function App() {
   const { atlas, error } = useBundle()
   useFocusInUrl()
-  const { focus, colorMetric, areaMode } = useView()
+  const { focus, colorMetric, areaMode, selected, profileOpen, setProfileOpen } = useView()
+  const profileState = useProfile()
+  const criteria = useMemo(() => toCriteria(profileState), [profileState])
   const [hover, setHover] = useState<{ p: Profession; x: number; y: number } | null>(null)
   const onHover = useCallback((p: Profession | null, ev?: React.MouseEvent) => {
     setHover(p && ev ? { p, x: ev.clientX, y: ev.clientY } : null)
   }, [])
 
+  const results = useMemo(() => (atlas ? evaluate(criteria, atlas.bundle) : []), [atlas, criteria])
+  const useCompat = colorMetric === COMPAT || (colorMetric === null && criteria.criteria.length > 0)
+
   const color = useMemo(() => {
     if (!atlas) return null
+    if (useCompat) return makeCompatColor(atlas, new Map(results.map((r) => [r.code, r])))
     const kids = atlas.children.get(focus) ?? []
     const visible = [...kids, ...kids.flatMap((k) => atlas.children.get(k.code) ?? [])]
     return makeColor(atlas, colorMetric, visible)
-  }, [atlas, focus, colorMetric])
+  }, [atlas, focus, colorMetric, useCompat, results])
 
   if (error) return <div className="app-error">Impossibile caricare i dati: {error}</div>
   if (!atlas || !color) return <div className="app-loading">Caricamento dell'atlante…</div>
@@ -81,10 +91,16 @@ export default function App() {
         )}
         {areaMode === 'unita' && <p className="notice notice-quiet">Area = numero di unità professionali.</p>}
       </div>
-      <main className="app-map">
-        <Treemap atlas={atlas} color={color} onHover={onHover} />
-      </main>
-      <Legend color={color} atlas={atlas} />
+      <div className={`app-main${selected ? ' has-detail' : ''}${profileOpen ? ' has-profile' : ''}`}>
+        {profileOpen && (
+          <ProfilePanel atlas={atlas} results={results} criteria={criteria.criteria} onClose={() => setProfileOpen(false)} />
+        )}
+        <main className="app-map">
+          <Treemap atlas={atlas} color={color} onHover={onHover} current={profileState.currentUnit} />
+        </main>
+        {selected && <Detail atlas={atlas} code={selected} />}
+      </div>
+      <Legend color={color} atlas={atlas} compat={useCompat} />
       {hover && <Tooltip atlas={atlas} p={hover.p} x={hover.x} y={hover.y} color={color} />}
     </div>
   )

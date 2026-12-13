@@ -14,6 +14,12 @@ export function formatValue(m: MetricDef, v: MetricValue | number | undefined): 
       return `${nf(0).format(x)} €`
     case 'EUR/ora':
       return `${nf(2).format(x)} €/h`
+    case '0–100':
+      return nf(0).format(x)
+    case 'indice 0–1':
+      return nf(2).format(x)
+    case 'livello 1–8':
+      return `EQF ${nf(1).format(x)}`
     default:
       return `${nf(1).format(x)}${m.unit ? ' ' + m.unit : ''}`
   }

@@ -74,3 +74,63 @@ def test_every_metric_points_to_a_declared_source(bundle):
     for p in bundle["professions"]:
         for key in p["metrics"]:
             assert key in bundle["metrics"]
+
+
+# --- Retribuzioni SES 2022 (Eurostat earn_ses22_28 / _14, IT, sesso e età totali, imprese ≥10 addetti)
+# Valori letti dalla tabella Eurostat: OC2 annua 44.773 €, oraria 24,31 €; OC5 annua 27.782 €.
+
+
+def test_unit_inherits_ses_earnings_of_its_isco_major_group(bundle):
+    # 2.7.1.1.1 Analisti e progettisti di software → ISCO 251 → OC2 "Professionals"
+    m = by_code(bundle)["2.7.1.1.1"]["metrics"]
+    assert m["retribuzione_media_annua"]["v"] == 44773
+    assert m["retribuzione_media_oraria"]["v"] == pytest.approx(24.31)
+    assert m["retribuzione_media_annua"]["inherited"] == "ISCO-08 OC2"
+
+
+def test_non_leaf_gets_earnings_only_if_all_units_share_isco_group(bundle):
+    codes = by_code(bundle)
+    # Il gruppo CP 2.1 (scienze matematiche, informatiche...) cade interamente in ISCO OC2
+    assert codes["2.1"]["metrics"]["retribuzione_media_annua"]["v"] == 44773
+    # Il grande gruppo CP 1 contiene UP raccordate a ISCO 1 e ad altri gruppi: niente valore unico
+    gg1 = codes["1"]["metrics"].get("retribuzione_media_annua")
+    assert gg1 is None or ("lo" in gg1 and "hi" in gg1 and gg1["lo"] < gg1["hi"])
+
+
+# --- Esposizione GenAI (ILO WP140, 2025)
+
+
+def test_genai_exposure_is_derived_from_isco3_and_bounded(bundle):
+    m = by_code(bundle)["2.7.1.1.1"]["metrics"]["esposizione_genai"]
+    assert 0 <= m["v"] <= 1
+    assert m["inherited"].startswith("ISCO-08 251")
+
+
+def test_isco3_siblings_share_genai_value(bundle):
+    codes = by_code(bundle)
+    xs = [p for p in bundle["professions"] if p["level"] == 5 and p.get("isco3") == "251"]
+    assert len(xs) > 1
+    assert len({p["metrics"]["esposizione_genai"]["v"] for p in xs}) == 1
+    assert codes["2.7.1.1.1"]["isco3"] == "251"
+
+
+# --- Indagine Campionaria sulle Professioni (INAPP), valori letti dai file raw dell'API
+# 1.1.1.1.1 (Membri di organismi di governo e assemblee nazionali): H4 posta elettronica 100,
+# H17 lavoro all'aperto esposto 30, H34 seduto (vedi file); EQF 3.2.1.1.1 = 6.
+
+
+def test_unit_carries_icp_work_context_on_source_scale(bundle):
+    m = by_code(bundle)["1.1.1.1.1"]["metrics"]
+    assert m["icp_email"]["v"] == 100
+    assert m["icp_aperto"]["v"] == 30
+    assert bundle["metrics"]["icp_aperto"]["scale"] == [0, 100]
+
+
+def test_eqf_level_of_unit(bundle):
+    assert by_code(bundle)["3.2.1.1.1"]["metrics"]["eqf"]["v"] == 6
+
+
+def test_icp_metrics_document_the_survey_item(bundle):
+    m = bundle["metrics"]["icp_aperto"]
+    assert m["item"] == "H17"
+    assert "aperto" in m["question"].lower()

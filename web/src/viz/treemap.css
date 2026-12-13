@@ -26,3 +26,11 @@
   display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical;
 }
 .is-selected { box-shadow: inset 0 0 0 2px #f2a600 !important; }
+.tm-info {
+  pointer-events: auto; float: right; width: 16px; height: 16px; margin-left: 6px; padding: 0;
+  border-radius: 50%; border: 1px solid #5a6170; background: #20242b; color: var(--ink-2);
+  font: italic 600 10px/14px Georgia, serif;
+}
+.tm-info:hover { background: var(--accent); color: #0b0b0b; border-color: var(--accent); }
+.is-current { box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 4px #0b0b0b; }
+.is-current.tm-group { outline: 2px solid #fff; }
