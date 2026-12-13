@@ -10,7 +10,7 @@ const FAMILY_LABEL: Record<string, string> = {
   prospettive: 'Prospettive',
 }
 
-export function Toolbar({ atlas }: { atlas: Atlas }) {
+export function Toolbar({ atlas, onHelp }: { atlas: Atlas; onHelp: () => void }) {
   const { colorMetric, setColorMetric, areaMode, setAreaMode, profileOpen, setProfileOpen, setFocus, select, viewMode, setViewMode } = useView()
   const metrics = Object.values(atlas.bundle.metrics)
   const families = [...new Set(metrics.map((m) => m.family))]
@@ -37,6 +37,9 @@ export function Toolbar({ atlas }: { atlas: Atlas }) {
       <div className="toolbar-controls">
         <button className={`btn-primary${profileOpen ? ' on' : ''}`} onClick={() => setProfileOpen(!profileOpen)} aria-pressed={profileOpen}>
           Trova il tuo posto
+        </button>
+        <button className="btn help-btn" onClick={onHelp}>
+          Come si usa
         </button>
         <label className="ctl">
           <span>Colore</span>

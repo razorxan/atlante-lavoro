@@ -2,6 +2,13 @@ import { expect, test, type Page } from '@playwright/test'
 
 /** Percorso principale sul bundle reale (richiede web/public/data/bundle.json generato dalla pipeline). */
 
+// L'introduzione compare alla prima visita: i test di percorso partono come chi l'ha già vista
+test.beforeEach(async ({ page }, info) => {
+  if (!info.title.includes('first visit')) {
+    await page.addInitScript(() => localStorage.setItem('atlante-intro-vista', '1'))
+  }
+})
+
 function collectErrors(page: Page) {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
@@ -87,4 +94,17 @@ test('expanding a node in the list view moves the map focus too', async ({ page 
   await expect(page).toHaveURL(/#\/1$/)
   await page.getByRole('radio', { name: 'Mappa' }).click()
   await expect(page.getByRole('navigation', { name: 'Percorso nella gerarchia' })).toContainText('Legislatori')
+})
+
+test('first visit explains how to start and leads straight to the profile', async ({ page }) => {
+  await page.goto('/')
+  const intro = page.getByRole('dialog', { name: 'Tutte le professioni italiane, in una mappa' })
+  await expect(intro).toBeVisible()
+  await intro.getByRole('button', { name: 'Trova il tuo posto' }).click()
+  await expect(intro).toBeHidden()
+  await expect(page.getByRole('heading', { name: 'Il tuo profilo' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Come si usa' }).click()
+  await expect(page.getByRole('dialog')).toBeVisible()
 })

@@ -15,6 +15,7 @@ import { Treemap } from './viz/Treemap'
 import { Methodology } from './ui/Methodology'
 import { TreeView } from './ui/TreeView'
 import { Scatter } from './viz/Scatter'
+import { INTRO_SEEN_KEY, Intro } from './ui/Intro'
 import './App.css'
 
 function useBundle() {
@@ -78,6 +79,7 @@ export default function App() {
   const profileState = useProfile()
   const criteria = useMemo(() => toCriteria(profileState), [profileState])
   const [hover, setHover] = useState<{ p: Profession; x: number; y: number } | null>(null)
+  const [introOpen, setIntroOpen] = useState(() => !localStorage.getItem(INTRO_SEEN_KEY))
   const onHover = useCallback((p: Profession | null, ev?: React.MouseEvent) => {
     setHover(p && ev ? { p, x: ev.clientX, y: ev.clientY } : null)
   }, [])
@@ -100,7 +102,7 @@ export default function App() {
 
   return (
     <div className="app">
-      <Toolbar atlas={atlas} />
+      <Toolbar atlas={atlas} onHelp={() => setIntroOpen(true)} />
       <div className="app-sub">
         {atlas.bundle.partialSnapshots?.length > 0 && (
           <div className="partial-banner" role="status">
@@ -139,6 +141,7 @@ export default function App() {
         </main>
         {selected && <Detail atlas={atlas} code={selected} />}
       </div>
+      {introOpen && <Intro onClose={() => setIntroOpen(false)} />}
       {showMethod && <Methodology atlas={atlas} onClose={closeMethod} />}
       <a className="method-link" href="#/metodologia">
         Metodologia e fonti
