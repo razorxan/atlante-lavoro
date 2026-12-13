@@ -1,0 +1,29 @@
+import { create } from 'zustand'
+import type { AreaMode } from '../data/atlas'
+
+export interface ViewState {
+  /** Nodo della gerarchia mostrato a tutto schermo (null = tutti gli occupati). */
+  focus: string | null
+  /** Professione aperta nella scheda. */
+  selected: string | null
+  colorMetric: string | null
+  areaMode: AreaMode
+  /** Rettangolo (frazioni del contenitore) da cui parte l'animazione di zoom. */
+  zoomFrom: { x: number; y: number; w: number; h: number; dir: 'in' | 'out' } | null
+  setFocus(code: string | null, from?: ViewState['zoomFrom']): void
+  select(code: string | null): void
+  setColorMetric(id: string | null): void
+  setAreaMode(m: AreaMode): void
+}
+
+export const useView = create<ViewState>((set) => ({
+  focus: null,
+  selected: null,
+  colorMetric: null,
+  areaMode: 'occupati',
+  zoomFrom: null,
+  setFocus: (focus, zoomFrom = null) => set({ focus, zoomFrom }),
+  select: (selected) => set({ selected }),
+  setColorMetric: (colorMetric) => set({ colorMetric }),
+  setAreaMode: (areaMode) => set({ areaMode }),
+}))

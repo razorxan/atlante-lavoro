@@ -1,0 +1,91 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { buildAtlas, isAreaProportional, type Atlas } from './data/atlas'
+import type { Bundle, Profession } from './data/bundle'
+import { useView } from './state/store'
+import { Breadcrumb } from './ui/Breadcrumb'
+import { Legend } from './ui/Legend'
+import { Toolbar } from './ui/Toolbar'
+import { Tooltip } from './ui/Tooltip'
+import { makeColor } from './viz/color'
+import { Treemap } from './viz/Treemap'
+import './App.css'
+
+function useBundle() {
+  const [atlas, setAtlas] = useState<Atlas | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  useEffect(() => {
+    fetch(`${import.meta.env.BASE_URL}data/bundle.json`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+      .then((b: Bundle) => setAtlas(buildAtlas(b)))
+      .catch((e) => setError(String(e)))
+  }, [])
+  return { atlas, error }
+}
+
+/** Il fuoco della mappa vive nell'URL (#/2.1.1): il tasto indietro risale la gerarchia. */
+function useFocusInUrl() {
+  const focus = useView((s) => s.focus)
+  const setFocus = useView((s) => s.setFocus)
+  useEffect(() => {
+    const read = () => {
+      const code = decodeURIComponent(location.hash.replace(/^#\/?/, '')) || null
+      if (code !== useView.getState().focus) setFocus(code)
+    }
+    read()
+    window.addEventListener('popstate', read)
+    return () => window.removeEventListener('popstate', read)
+  }, [setFocus])
+  useEffect(() => {
+    const want = focus ? `#/${focus}` : '#/'
+    if (location.hash !== want && !(location.hash === '' && want === '#/')) history.pushState(null, '', want)
+  }, [focus])
+}
+
+export default function App() {
+  const { atlas, error } = useBundle()
+  useFocusInUrl()
+  const { focus, colorMetric, areaMode } = useView()
+  const [hover, setHover] = useState<{ p: Profession; x: number; y: number } | null>(null)
+  const onHover = useCallback((p: Profession | null, ev?: React.MouseEvent) => {
+    setHover(p && ev ? { p, x: ev.clientX, y: ev.clientY } : null)
+  }, [])
+
+  const color = useMemo(() => {
+    if (!atlas) return null
+    const kids = atlas.children.get(focus) ?? []
+    const visible = [...kids, ...kids.flatMap((k) => atlas.children.get(k.code) ?? [])]
+    return makeColor(atlas, colorMetric, visible)
+  }, [atlas, focus, colorMetric])
+
+  if (error) return <div className="app-error">Impossibile caricare i dati: {error}</div>
+  if (!atlas || !color) return <div className="app-loading">Caricamento dell'atlante…</div>
+
+  const proportional = isAreaProportional(focus, areaMode)
+
+  return (
+    <div className="app">
+      <Toolbar atlas={atlas} />
+      <div className="app-sub">
+        <Breadcrumb atlas={atlas} />
+        {areaMode === 'occupati' && proportional && (
+          <p className="notice notice-quiet" role="note">
+            Area dei grandi gruppi = occupati {atlas.bundle.referenceYear} (ISTAT). Le suddivisioni interne{' '}
+            <strong>non</strong> sono proporzionali: ISTAT non pubblica gli occupati sotto il grande gruppo.
+          </p>
+        )}
+        {areaMode === 'occupati' && !proportional && (
+          <p className="notice" role="note">
+            <strong>Area non proporzionale agli occupati.</strong> ISTAT pubblica gli occupati solo per grande
+            gruppo: qui lo spazio del gruppo è diviso in parti uguali tra le sue unità professionali.
+          </p>
+        )}
+        {areaMode === 'unita' && <p className="notice notice-quiet">Area = numero di unità professionali.</p>}
+      </div>
+      <main className="app-map">
+        <Treemap atlas={atlas} color={color} onHover={onHover} />
+      </main>
+      <Legend color={color} atlas={atlas} />
+      {hover && <Tooltip atlas={atlas} p={hover.p} x={hover.x} y={hover.y} color={color} />}
+    </div>
+  )
+}
